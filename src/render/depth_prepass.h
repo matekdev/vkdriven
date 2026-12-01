@@ -28,7 +28,8 @@ class DepthPrepass
         pipeline_.reload();
     }
 
-    void record(VkCommandBuffer cb, const ViewportTarget& target, const Scene& scene, VkDeviceAddress frameData) const;
+    void record(VkCommandBuffer cb, const ViewportTarget& target, const Scene& scene, VkBuffer drawCommands,
+                VkDeviceAddress frameData) const;
 
   private:
     const BindlessTextures& textures_;

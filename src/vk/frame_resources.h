@@ -37,6 +37,11 @@ class FrameResources
         return frames_[index_];
     }
 
+    [[nodiscard]] uint32_t currentIndex() const
+    {
+        return index_;
+    }
+
     void advance()
     {
         index_ = (index_ + 1) % maxFramesInFlight;

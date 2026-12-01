@@ -8,6 +8,7 @@
 #include "platform/window.h"
 #include "profiling/benchmark.h"
 #include "render/depth_prepass.h"
+#include "render/draw_command_pass.h"
 #include "render/scene_pass.h"
 #include "render/shadow_pass.h"
 #include "render/tonemap_pass.h"
@@ -62,7 +63,7 @@ class App
     void drawUi();
     void drawFrame();
     void updateFrameData(Frame& frame);
-    void recordCommandBuffer(VkCommandBuffer cb, uint32_t imageIndex, Frame& frame) const;
+    void recordCommandBuffer(VkCommandBuffer cb, uint32_t imageIndex, Frame& frame, uint32_t frameIndex) const;
 
     [[nodiscard]] uint32_t hdrTextureIndex() const
     {
@@ -107,6 +108,7 @@ class App
     ShaderCompiler shaderCompiler_;
     PipelineCache pipelineCache_;
     std::filesystem::path shaderDirectory_;
+    DrawCommandPass drawCommandPass_;
     ShadowPass shadowPass_;
     DepthPrepass depthPrepass_;
     ScenePass scenePass_;

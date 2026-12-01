@@ -255,22 +255,8 @@ std::expected<Scene, std::string> Scene::loadGltf(const Device& device, const Al
         uploadDeviceLocalBuffer(allocator, commandPool, scene.draws_, VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT);
     scene.transformBuffer_ =
         uploadDeviceLocalBuffer(allocator, commandPool, transforms, VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT);
-
-    // firstInstance carries the draw index; the shaders read it back as SV_StartInstanceLocation.
-    std::vector<VkDrawIndexedIndirectCommand> drawCommands;
-    drawCommands.reserve(scene.draws_.size());
-    for (const auto [drawIndex, draw] : std::views::enumerate(scene.draws_))
-    {
-        const Primitive& primitive = primitives[draw.primitiveIndex];
-        drawCommands.push_back({.indexCount = primitive.indexCount,
-                                .instanceCount = 1,
-                                .firstIndex = primitive.firstIndex,
-                                .vertexOffset = primitive.vertexOffset,
-                                .firstInstance = static_cast<uint32_t>(drawIndex)});
-    }
-    scene.drawCommandBuffer_ =
-        uploadDeviceLocalBuffer(allocator, commandPool, drawCommands, VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT);
-
+    scene.primitiveBuffer_ =
+        uploadDeviceLocalBuffer(allocator, commandPool, primitives, VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT);
     scene.vertexCount_ = static_cast<uint32_t>(vertices.size());
     scene.indexCount_ = static_cast<uint32_t>(indices.size());
     return scene;

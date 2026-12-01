@@ -35,6 +35,8 @@ App::App(RunMode mode)
       environment_{orThrow(Texture::loadHdr(device_, allocator_, commandPool_, environmentPath))},
       bindlessTextures_{device_, static_cast<uint32_t>(scene_.textures().size()) + 5},
       pipelineCache_{device_, pipelineCachePath}, shaderDirectory_{VKDRIVEN_SHADER_DIR},
+      drawCommandPass_{device_, allocator_, shaderCompiler_, pipelineCache_,
+                       shaderDirectory_ / "draw_commands.slang", scene_},
       shadowPass_{device_, allocator_, shaderCompiler_, pipelineCache_, bindlessTextures_,
                   shaderDirectory_ / "shadow.slang"},
       depthPrepass_{device_, shaderCompiler_, pipelineCache_, bindlessTextures_,
@@ -89,6 +91,7 @@ void App::run()
         if (shaderWatcher_.poll() || reloadRequested_)
         {
             reloadRequested_ = false;
+            drawCommandPass_.reloadShaders();
             shadowPass_.reloadShaders();
             depthPrepass_.reloadShaders();
             scenePass_.reloadShaders();
@@ -188,7 +191,7 @@ void App::drawFrame()
 
     const auto recordStart = std::chrono::steady_clock::now();
     updateFrameData(frame);
-    recordCommandBuffer(frame.commandBuffer, imageIndex, frame);
+    recordCommandBuffer(frame.commandBuffer, imageIndex, frame, frames_.currentIndex());
     const float cpuRecordMilliseconds =
         std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - recordStart).count();
     cpuRecordMilliseconds_ = std::lerp(cpuRecordMilliseconds_, cpuRecordMilliseconds, 0.05f);
@@ -260,7 +263,7 @@ void App::writeViewportDescriptors()
     bindlessTextures_.write(std::span{&infos[2], 1}, motionTextureIndex());
 }
 
-void App::recordCommandBuffer(VkCommandBuffer cb, uint32_t imageIndex, Frame& frame) const
+void App::recordCommandBuffer(VkCommandBuffer cb, uint32_t imageIndex, Frame& frame, uint32_t frameIndex) const
 {
     chk(vkResetCommandBuffer(cb, 0));
     VkCommandBufferBeginInfo cbBI{.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,
@@ -271,16 +274,21 @@ void App::recordCommandBuffer(VkCommandBuffer cb, uint32_t imageIndex, Frame& fr
     timer.reset(cb);
     const uint32_t frameScope = timer.begin(cb, "Frame");
 
+    const uint32_t drawCommandScope = timer.begin(cb, "Draw commands");
+    drawCommandPass_.record(cb, scene_, frameIndex);
+    timer.end(cb, drawCommandScope);
+    const VkBuffer drawCommands = drawCommandPass_.commands(frameIndex);
+
     const uint32_t shadowScope = timer.begin(cb, "Shadows");
-    shadowPass_.record(cb, scene_, frame.shaderData.deviceAddress(), shadowSettings_);
+    shadowPass_.record(cb, scene_, drawCommands, frame.shaderData.deviceAddress(), shadowSettings_);
     timer.end(cb, shadowScope);
 
     const uint32_t prepassScope = timer.begin(cb, "Depth prepass");
-    depthPrepass_.record(cb, viewport_, scene_, frame.shaderData.deviceAddress());
+    depthPrepass_.record(cb, viewport_, scene_, drawCommands, frame.shaderData.deviceAddress());
     timer.end(cb, prepassScope);
 
     const uint32_t sceneScope = timer.begin(cb, "Scene");
-    scenePass_.record(cb, viewport_, scene_, frame.shaderData.deviceAddress());
+    scenePass_.record(cb, viewport_, scene_, drawCommands, frame.shaderData.deviceAddress());
     timer.end(cb, sceneScope);
 
     const uint32_t tonemapScope = timer.begin(cb, "Tonemap");

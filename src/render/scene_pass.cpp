@@ -36,7 +36,7 @@ ScenePass::ScenePass(const Device& device, const ShaderCompiler& shaderCompiler,
 {
 }
 
-void ScenePass::record(VkCommandBuffer cb, const ViewportTarget& target, const Scene& scene,
+void ScenePass::record(VkCommandBuffer cb, const ViewportTarget& target, const Scene& scene, VkBuffer drawCommands,
                        VkDeviceAddress frameData) const
 {
     const VkExtent2D extent = target.extent();
@@ -88,7 +88,7 @@ void ScenePass::record(VkCommandBuffer cb, const ViewportTarget& target, const S
 
     setViewportAndScissor(cb, extent);
 
-    recordSceneDraws(cb, pipeline_, textures_, scene, frameData);
+    recordSceneDraws(cb, pipeline_, textures_, scene, drawCommands, frameData);
 
     // After the scene, so the depth test skips every pixel the geometry already covers.
     vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, skyboxPipeline_.handle());

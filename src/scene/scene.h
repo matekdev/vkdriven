@@ -21,6 +21,7 @@ class Device;
 
 // One draw's worth of geometry: a range in the scene's shared index buffer, plus the offset added
 // to every index so it points at this primitive's vertices in the shared vertex buffer.
+// Uploaded to the GPU as-is, so it must match Primitive in shaders/draw_commands.slang.
 struct Primitive
 {
     uint32_t firstIndex{0};
@@ -28,6 +29,7 @@ struct Primitive
     int32_t vertexOffset{0};
     uint32_t materialIndex{0};
 };
+static_assert(sizeof(Primitive) == 16);
 
 constexpr uint32_t whiteSrgbTextureIndex = 0;
 constexpr uint32_t whiteLinearTextureIndex = 1;
@@ -61,7 +63,7 @@ struct SceneMesh
 
 // One thing to draw: which primitive, its material, and which world transform (index into the scene's transforms).
 // A mesh placed by several nodes produces one Draw per node per primitive.
-// Uploaded to the GPU as-is, so it must match Draw in shaders/scene.slang.
+// Uploaded to the GPU as-is, so it must match Draw in shaders/common.slang and shaders/draw_commands.slang.
 struct Draw
 {
     uint32_t primitiveIndex{0};
@@ -135,10 +137,9 @@ class Scene
         return drawBuffer_.deviceAddress();
     }
 
-    // One VkDrawIndexedIndirectCommand per draw, in the same order as draws().
-    [[nodiscard]] VkBuffer drawCommandBuffer() const
+    [[nodiscard]] VkDeviceAddress primitiveBufferAddress() const
     {
-        return drawCommandBuffer_.handle();
+        return primitiveBuffer_.deviceAddress();
     }
 
     [[nodiscard]] std::span<const Transform> transforms() const
@@ -168,7 +169,7 @@ class Scene
     Buffer indexBuffer_;
     Buffer materialBuffer_;
     Buffer drawBuffer_;
-    Buffer drawCommandBuffer_;
+    Buffer primitiveBuffer_;
     Buffer transformBuffer_;
     std::vector<Primitive> primitives_;
     std::vector<Material> materials_;

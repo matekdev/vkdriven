@@ -26,7 +26,7 @@ DepthPrepass::DepthPrepass(const Device& device, const ShaderCompiler& shaderCom
 {
 }
 
-void DepthPrepass::record(VkCommandBuffer cb, const ViewportTarget& target, const Scene& scene,
+void DepthPrepass::record(VkCommandBuffer cb, const ViewportTarget& target, const Scene& scene, VkBuffer drawCommands,
                           VkDeviceAddress frameData) const
 {
     const VkExtent2D extent = target.extent();
@@ -91,7 +91,7 @@ void DepthPrepass::record(VkCommandBuffer cb, const ViewportTarget& target, cons
     vkCmdBeginRendering(cb, &renderingInfo);
 
     setViewportAndScissor(cb, extent);
-    recordSceneDraws(cb, pipeline_, textures_, scene, frameData);
+    recordSceneDraws(cb, pipeline_, textures_, scene, drawCommands, frameData);
 
     vkCmdEndRendering(cb);
 

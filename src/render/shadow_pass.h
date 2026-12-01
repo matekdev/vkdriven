@@ -60,7 +60,7 @@ class ShadowPass
                 .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
     }
 
-    void record(VkCommandBuffer cb, const Scene& scene, VkDeviceAddress frameData,
+    void record(VkCommandBuffer cb, const Scene& scene, VkBuffer drawCommands, VkDeviceAddress frameData,
                 const ShadowSettings& settings) const;
 
   private:
