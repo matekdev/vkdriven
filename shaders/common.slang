@@ -57,7 +57,6 @@ public struct DrawConstants
     public Draw* draws;
     public Transform* transforms;
     public Material* materials;
-    public uint drawIndex;
     public uint cascadeIndex;
 };
 

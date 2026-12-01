@@ -3,6 +3,7 @@ import common;
 struct VSOutput
 {
     float4 Pos : SV_POSITION;
+    nointerpolation uint DrawIndex;
     float4 CurrentClip;
     float4 PreviousClip;
     float3 ViewNormal;
@@ -16,13 +17,14 @@ struct PSOutput
 };
 
 [shader("vertex")]
-VSOutput main(VSInput input)
+VSOutput main(VSInput input, uint drawIndex: SV_StartInstanceLocation)
 {
-    Draw draw = constants.draws[constants.drawIndex];
+    Draw draw = constants.draws[drawIndex];
     Transform transform = constants.transforms[draw.transformIndex];
     float4 worldPos = mul(transform.model, float4(input.Pos, 1.0));
 
     VSOutput output;
+    output.DrawIndex = drawIndex;
     output.Pos = ClipPosition(input.Pos, transform);
     output.CurrentClip = output.Pos;
     // The scene doesn't animate, so only the camera moves the point: same world position, last frame's camera.
@@ -38,7 +40,7 @@ VSOutput main(VSInput input)
 [shader("fragment")]
 PSOutput main(VSOutput input)
 {
-    Draw draw = constants.draws[constants.drawIndex];
+    Draw draw = constants.draws[input.DrawIndex];
     Material material = constants.materials[draw.materialIndex];
     float alpha = material.baseColorFactor.a * textures[material.baseColorTextureIndex].Sample(input.UV).a;
     if (alpha < material.alphaCutoff)

@@ -112,7 +112,10 @@ Device::Device(const Instance& instance, const Surface& surface)
 
     const auto deviceExtensions = std::to_array<const char*>({VK_KHR_SWAPCHAIN_EXTENSION_NAME});
 
+    VkPhysicalDeviceVulkan11Features enabledVk11Features{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES,
+                                                         .shaderDrawParameters = true};
     VkPhysicalDeviceVulkan12Features enabledVk12Features{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES,
+                                                         .pNext = &enabledVk11Features,
                                                          .descriptorIndexing = true,
                                                          .shaderSampledImageArrayNonUniformIndexing = true,
                                                          .descriptorBindingVariableDescriptorCount = true,

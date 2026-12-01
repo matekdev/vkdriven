@@ -5,6 +5,7 @@ static const float PI = 3.14159265359;
 struct VSOutput
 {
     float4 Pos : SV_POSITION;
+    nointerpolation uint DrawIndex;
     float3 WorldPos;
     float3 Normal;
     float2 UV;
@@ -12,12 +13,13 @@ struct VSOutput
 };
 
 [shader("vertex")]
-VSOutput main(VSInput input)
+VSOutput main(VSInput input, uint drawIndex: SV_StartInstanceLocation)
 {
-    Draw draw = constants.draws[constants.drawIndex];
+    Draw draw = constants.draws[drawIndex];
     Transform transform = constants.transforms[draw.transformIndex];
 
     VSOutput output;
+    output.DrawIndex = drawIndex;
     output.Pos = ClipPosition(input.Pos, transform);
     output.WorldPos = mul(transform.model, float4(input.Pos, 1.0)).xyz;
     output.Normal = mul((float3x3)transform.normal, input.Normal);
@@ -152,7 +154,7 @@ float3 Specular(float3 N, float3 V, float3 L, float3 H, float3 F, float roughnes
 [shader("fragment")]
 float4 main(VSOutput input)
 {
-    Draw draw = constants.draws[constants.drawIndex];
+    Draw draw = constants.draws[input.DrawIndex];
     Material material = constants.materials[draw.materialIndex];
     float4 baseColor = material.baseColorFactor * textures[material.baseColorTextureIndex].Sample(input.UV);
     if (baseColor.a < material.alphaCutoff)

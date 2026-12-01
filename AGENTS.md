@@ -25,11 +25,10 @@ The Vulkan core follows [How to Vulkan](https://www.howtovulkan.com/) (source: h
 
 ## What AI may write
 
-This is a learning project. The owner writes the core graphics code themselves.
+This is a learning project.
 
 - **Write freely:** build files (CMake, vcpkg, CI), utilities (logging, file watching, asset-loading plumbing), ImGui panels.
 - **Explain and review only, don't write:** Vulkan setup (instance, device, swapchain), synchronization and barriers, descriptors / bindless / buffer device address, all shaders, culling and GPU-driven rendering code.
-- If a request touches the second group, explain the concept or review the owner's code instead of producing the implementation, unless the owner explicitly asks for code.
 
 ## Build
 

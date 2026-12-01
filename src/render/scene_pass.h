@@ -45,7 +45,6 @@ struct DrawConstants
     VkDeviceAddress draws;
     VkDeviceAddress transforms;
     VkDeviceAddress materials;
-    uint32_t drawIndex;
     uint32_t cascadeIndex;
 };
 

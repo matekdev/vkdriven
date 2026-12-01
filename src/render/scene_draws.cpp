@@ -5,7 +5,6 @@
 #include "vk/bindless_textures.h"
 #include "vk/shader_pipeline.h"
 
-#include <cstddef>
 #include <cstdint>
 #include <span>
 
@@ -32,8 +31,6 @@ void recordSceneDraws(VkCommandBuffer cb, const ShaderPipeline& pipeline, const 
     for (uint32_t drawIndex = 0; drawIndex < draws.size(); drawIndex++)
     {
         const Primitive& primitive = scene.primitives()[draws[drawIndex].primitiveIndex];
-        vkCmdPushConstants(cb, pipeline.layout(), pushStages, offsetof(DrawConstants, drawIndex), sizeof(drawIndex),
-                           &drawIndex);
-        vkCmdDrawIndexed(cb, primitive.indexCount, 1, primitive.firstIndex, primitive.vertexOffset, 0);
+        vkCmdDrawIndexed(cb, primitive.indexCount, 1, primitive.firstIndex, primitive.vertexOffset, drawIndex);
     }
 }
