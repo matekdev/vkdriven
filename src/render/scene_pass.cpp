@@ -36,8 +36,8 @@ ScenePass::ScenePass(const Device& device, const ShaderCompiler& shaderCompiler,
 {
 }
 
-void ScenePass::record(VkCommandBuffer cb, const ViewportTarget& target, const Scene& scene, VkBuffer drawCommands,
-                       VkDeviceAddress frameData) const
+void ScenePass::record(VkCommandBuffer cb, const ViewportTarget& target, const Scene& scene,
+                       const DrawCommands& drawCommands, VkDeviceAddress frameData) const
 {
     const VkExtent2D extent = target.extent();
 

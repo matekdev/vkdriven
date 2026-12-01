@@ -90,7 +90,7 @@ ShadowPass::ShadowPass(const Device& device, const Allocator& allocator, const S
 {
 }
 
-void ShadowPass::record(VkCommandBuffer cb, const Scene& scene, VkBuffer drawCommands,
+void ShadowPass::record(VkCommandBuffer cb, const Scene& scene, const DrawCommands& drawCommands,
                         VkDeviceAddress frameData, const ShadowSettings& settings) const
 {
     constexpr VkExtent2D extent{.width = size, .height = size};

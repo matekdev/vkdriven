@@ -116,6 +116,7 @@ Device::Device(const Instance& instance, const Surface& surface)
                                                          .shaderDrawParameters = true};
     VkPhysicalDeviceVulkan12Features enabledVk12Features{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES,
                                                          .pNext = &enabledVk11Features,
+                                                         .drawIndirectCount = true,
                                                          .descriptorIndexing = true,
                                                          .shaderSampledImageArrayNonUniformIndexing = true,
                                                          .descriptorBindingVariableDescriptorCount = true,

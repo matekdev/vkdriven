@@ -17,7 +17,9 @@ struct DrawCommandConstants
     Primitive* primitives;
     Transform* transforms;
     DrawIndexedIndirectCommand* cameraCommands;
+    uint* cameraDrawCount;
     DrawIndexedIndirectCommand* shadowCommands;
+    uint* shadowDrawCount;
     uint drawCount;
 };
 
@@ -45,6 +47,16 @@ bool IsInsideFrustum(Primitive primitive, float4x4 model)
     return true;
 }
 
+// Takes the next free slot in the list. The count starts each frame at zero, so once every thread has run it holds
+// how many commands the list has, packed from the start. Slots go to whichever thread gets there first, so the
+// order changes from frame to frame.
+void Append(DrawIndexedIndirectCommand* commands, uint* count, DrawIndexedIndirectCommand command)
+{
+    uint slot;
+    InterlockedAdd(*count, 1, slot);
+    commands[slot] = command;
+}
+
 [shader("compute")]
 [numthreads(groupSize, 1, 1)]
 void main(uint3 threadId: SV_DispatchThreadID)
@@ -66,10 +78,8 @@ void main(uint3 threadId: SV_DispatchThreadID)
     command.firstInstance = drawIndex;
 
     // Things outside the camera can still cast shadows into it, so the shadow passes draw everything.
-    constants.shadowCommands[drawIndex] = command;
+    Append(constants.shadowCommands, constants.shadowDrawCount, command);
 
-    // A culled draw stays in the list but draws zero indices.
-    if (!IsInsideFrustum(primitive, constants.transforms[draw.transformIndex].model))
-        command.indexCount = 0;
-    constants.cameraCommands[drawIndex] = command;
+    if (IsInsideFrustum(primitive, constants.transforms[draw.transformIndex].model))
+        Append(constants.cameraCommands, constants.cameraDrawCount, command);
 }

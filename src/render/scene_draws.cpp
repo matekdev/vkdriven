@@ -8,7 +8,8 @@
 #include <cstdint>
 
 void recordSceneDraws(VkCommandBuffer cb, const ShaderPipeline& pipeline, const BindlessTextures& textures,
-                      const Scene& scene, VkBuffer drawCommands, VkDeviceAddress frameData, uint32_t cascadeIndex)
+                      const Scene& scene, const DrawCommands& drawCommands, VkDeviceAddress frameData,
+                      uint32_t cascadeIndex)
 {
     vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.handle());
     const VkDescriptorSet textureSet = textures.set();
@@ -26,6 +27,8 @@ void recordSceneDraws(VkCommandBuffer cb, const ShaderPipeline& pipeline, const 
                                   .cascadeIndex = cascadeIndex};
     vkCmdPushConstants(cb, pipeline.layout(), pushStages, 0, sizeof(DrawConstants), &constants);
 
-    const auto drawCount = static_cast<uint32_t>(scene.draws().size());
-    vkCmdDrawIndexedIndirect(cb, drawCommands, 0, drawCount, sizeof(VkDrawIndexedIndirectCommand));
+    // The GPU reads the real count from the count buffer; the list can never hold more than one command per draw.
+    const auto maxDrawCount = static_cast<uint32_t>(scene.draws().size());
+    vkCmdDrawIndexedIndirectCount(cb, drawCommands.commands, 0, drawCommands.count, 0, maxDrawCount,
+                                  sizeof(VkDrawIndexedIndirectCommand));
 }

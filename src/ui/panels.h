@@ -4,6 +4,7 @@
 
 #include <imgui.h>
 
+#include <cstdint>
 #include <optional>
 #include <span>
 
@@ -28,7 +29,8 @@ struct ViewportPanelState
 ViewportPanelState drawViewportPanel(ImGuiID dockspace, const ViewportTarget& viewport);
 // Shows a progress bar while the benchmark (run with --benchmark) is going.
 void drawStatsPanel(const Scene& scene, const ViewportTarget& viewport, const Camera& camera,
-                    std::span<const GpuTiming> gpuTimings, float cpuRecordMilliseconds, const Benchmark& benchmark);
+                    std::span<const GpuTiming> gpuTimings, float cpuRecordMilliseconds, const Benchmark& benchmark,
+                    uint32_t visibleDrawCount);
 void drawLightPanel(DirectionalLight& light);
 void drawShadowPanel(ShadowSettings& settings);
 void drawTonemapPanel(TonemapSettings& settings);

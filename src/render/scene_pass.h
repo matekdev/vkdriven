@@ -12,6 +12,7 @@
 #include <filesystem>
 
 class BindlessTextures;
+struct DrawCommands;
 class Device;
 class Scene;
 class PipelineCache;
@@ -67,8 +68,8 @@ class ScenePass
         skyboxPipeline_.reload();
     }
 
-    void record(VkCommandBuffer cb, const ViewportTarget& target, const Scene& scene, VkBuffer drawCommands,
-                VkDeviceAddress frameData) const;
+    void record(VkCommandBuffer cb, const ViewportTarget& target, const Scene& scene,
+                const DrawCommands& drawCommands, VkDeviceAddress frameData) const;
 
   private:
     const BindlessTextures& textures_;

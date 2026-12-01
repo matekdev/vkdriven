@@ -124,6 +124,7 @@ class App
     TonemapSettings tonemapSettings_;
     CullingSettings cullingSettings_;
     std::array<glm::vec4, 6> cullingFrustumPlanes_{};
+    uint32_t visibleDrawCount_{0};
     std::vector<GpuTiming> gpuTimings_;
     float cpuRecordMilliseconds_{0.0f};
     Benchmark benchmark_;

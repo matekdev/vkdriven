@@ -43,7 +43,8 @@ ViewportPanelState drawViewportPanel(ImGuiID dockspace, const ViewportTarget& vi
 }
 
 void drawStatsPanel(const Scene& scene, const ViewportTarget& viewport, const Camera& camera,
-                    std::span<const GpuTiming> gpuTimings, float cpuRecordMilliseconds, const Benchmark& benchmark)
+                    std::span<const GpuTiming> gpuTimings, float cpuRecordMilliseconds, const Benchmark& benchmark,
+                    uint32_t visibleDrawCount)
 {
     const ImGuiIO& io = ImGui::GetIO();
     ImGui::Begin(ICON_FA_CHART_SIMPLE " Stats###Stats");
@@ -58,7 +59,7 @@ void drawStatsPanel(const Scene& scene, const ViewportTarget& viewport, const Ca
     for (const GpuTiming& timing : gpuTimings)
         ImGui::Text("  %-8s %5.2f ms", timing.name, timing.milliseconds);
     ImGui::Separator();
-    ImGui::Text("Draws: %zu", scene.draws().size());
+    ImGui::Text("Draws: %u visible / %zu", visibleDrawCount, scene.draws().size());
     ImGui::Text("Primitives: %zu", scene.primitives().size());
     ImGui::Text("Vertices: %zu", static_cast<size_t>(scene.vertexCount()));
     ImGui::Text("Indices: %zu", static_cast<size_t>(scene.indexCount()));

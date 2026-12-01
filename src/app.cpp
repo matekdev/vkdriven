@@ -155,7 +155,7 @@ void App::drawUi()
     if (viewportPanel.requestedExtent)
         requestedViewportExtent_ = *viewportPanel.requestedExtent;
     viewportHovered_ = viewportPanel.hovered;
-    drawStatsPanel(scene_, viewport_, camera_, gpuTimings_, cpuRecordMilliseconds_, benchmark_);
+    drawStatsPanel(scene_, viewport_, camera_, gpuTimings_, cpuRecordMilliseconds_, benchmark_, visibleDrawCount_);
     drawLightPanel(light_);
     drawShadowPanel(shadowSettings_);
     drawTonemapPanel(tonemapSettings_);
@@ -176,6 +176,8 @@ void App::drawFrame()
         gpuTimings_ = latestTimings;
     for (auto [smoothed, latest] : std::views::zip(gpuTimings_, latestTimings))
         smoothed.milliseconds = std::lerp(smoothed.milliseconds, latest.milliseconds, 0.05f);
+    // Likewise, the culling pass has finished writing this frame's count. It's from a frame or two ago.
+    visibleDrawCount_ = drawCommandPass_.visibleCameraDraws(frames_.currentIndex());
 
     // Acquire next image
     const auto [acquireStatus, imageIndex] = swapchain_.acquireNextImage(frame.imageAcquired.get());
@@ -281,9 +283,9 @@ void App::recordCommandBuffer(VkCommandBuffer cb, uint32_t imageIndex, Frame& fr
     const uint32_t drawCommandScope = timer.begin(cb, "Draw commands");
     drawCommandPass_.record(cb, scene_, frame.shaderData.deviceAddress(), frameIndex);
     timer.end(cb, drawCommandScope);
-    const VkBuffer shadowCommands = drawCommandPass_.shadowCommands(frameIndex);
+    const DrawCommands shadowCommands = drawCommandPass_.shadowCommands(frameIndex);
     // The prepass and the scene pass must draw the same list, or the scene pass's EQUAL depth test fails.
-    const VkBuffer cameraCommands = drawCommandPass_.cameraCommands(frameIndex);
+    const DrawCommands cameraCommands = drawCommandPass_.cameraCommands(frameIndex);
 
     const uint32_t shadowScope = timer.begin(cb, "Shadows");
     shadowPass_.record(cb, scene_, shadowCommands, frame.shaderData.deviceAddress(), shadowSettings_);

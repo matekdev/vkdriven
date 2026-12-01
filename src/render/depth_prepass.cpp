@@ -26,8 +26,8 @@ DepthPrepass::DepthPrepass(const Device& device, const ShaderCompiler& shaderCom
 {
 }
 
-void DepthPrepass::record(VkCommandBuffer cb, const ViewportTarget& target, const Scene& scene, VkBuffer drawCommands,
-                          VkDeviceAddress frameData) const
+void DepthPrepass::record(VkCommandBuffer cb, const ViewportTarget& target, const Scene& scene,
+                          const DrawCommands& drawCommands, VkDeviceAddress frameData) const
 {
     const VkExtent2D extent = target.extent();
 
