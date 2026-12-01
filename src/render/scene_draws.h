@@ -8,11 +8,14 @@ class ShaderPipeline;
 
 #include <cstdint>
 
-// A list of indirect draw commands, packed from the start, and a buffer whose first uint32 says how many to draw.
+// A list of indirect draw commands, packed from commandsOffset, and the uint32 at countOffset that says how many
+// to draw.
 struct DrawCommands
 {
     VkBuffer commands{VK_NULL_HANDLE};
+    VkDeviceSize commandsOffset{0};
     VkBuffer count{VK_NULL_HANDLE};
+    VkDeviceSize countOffset{0};
 };
 
 // Binds the pipeline, the bindless textures and the scene's geometry, then draws the commands in drawCommands.

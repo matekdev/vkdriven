@@ -17,7 +17,8 @@ public struct FrameData
     public uint showCascades;
     public uint environmentTextureIndex;
     public float4x4 previousViewProjection;
-    public float4 frustumPlanes[6];
+    public float4 cameraFrustumPlanes[6];
+    public float4 cascadeFrustumPlanes[4][6];
 };
 
 // The rest are in src/scene/scene.h.

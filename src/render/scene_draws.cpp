@@ -29,6 +29,6 @@ void recordSceneDraws(VkCommandBuffer cb, const ShaderPipeline& pipeline, const 
 
     // The GPU reads the real count from the count buffer; the list can never hold more than one command per draw.
     const auto maxDrawCount = static_cast<uint32_t>(scene.draws().size());
-    vkCmdDrawIndexedIndirectCount(cb, drawCommands.commands, 0, drawCommands.count, 0, maxDrawCount,
-                                  sizeof(VkDrawIndexedIndirectCommand));
+    vkCmdDrawIndexedIndirectCount(cb, drawCommands.commands, drawCommands.commandsOffset, drawCommands.count,
+                                  drawCommands.countOffset, maxDrawCount, sizeof(VkDrawIndexedIndirectCommand));
 }

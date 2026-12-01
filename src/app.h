@@ -123,8 +123,9 @@ class App
     ShadowSettings shadowSettings_;
     TonemapSettings tonemapSettings_;
     CullingSettings cullingSettings_;
-    std::array<glm::vec4, 6> cullingFrustumPlanes_{};
-    uint32_t visibleDrawCount_{0};
+    std::array<glm::vec4, 6> cameraCullingPlanes_{};
+    std::array<std::array<glm::vec4, 6>, ShadowPass::cascadeCount> cascadeCullingPlanes_{};
+    VisibleDrawCounts visibleDrawCounts_;
     std::vector<GpuTiming> gpuTimings_;
     float cpuRecordMilliseconds_{0.0f};
     Benchmark benchmark_;

@@ -155,7 +155,7 @@ void App::drawUi()
     if (viewportPanel.requestedExtent)
         requestedViewportExtent_ = *viewportPanel.requestedExtent;
     viewportHovered_ = viewportPanel.hovered;
-    drawStatsPanel(scene_, viewport_, camera_, gpuTimings_, cpuRecordMilliseconds_, benchmark_, visibleDrawCount_);
+    drawStatsPanel(scene_, viewport_, camera_, gpuTimings_, cpuRecordMilliseconds_, benchmark_, visibleDrawCounts_);
     drawLightPanel(light_);
     drawShadowPanel(shadowSettings_);
     drawTonemapPanel(tonemapSettings_);
@@ -177,7 +177,7 @@ void App::drawFrame()
     for (auto [smoothed, latest] : std::views::zip(gpuTimings_, latestTimings))
         smoothed.milliseconds = std::lerp(smoothed.milliseconds, latest.milliseconds, 0.05f);
     // Likewise, the culling pass has finished writing this frame's count. It's from a frame or two ago.
-    visibleDrawCount_ = drawCommandPass_.visibleCameraDraws(frames_.currentIndex());
+    visibleDrawCounts_ = drawCommandPass_.visibleDrawCounts(frames_.currentIndex());
 
     // Acquire next image
     const auto [acquireStatus, imageIndex] = swapchain_.acquireNextImage(frame.imageAcquired.get());
@@ -238,7 +238,12 @@ void App::updateFrameData(Frame& frame)
     const glm::mat4 projection = camera_.projection(aspect);
     const glm::mat4 viewProjection = projection * view;
     if (!cullingSettings_.freeze)
-        cullingFrustumPlanes_ = frustumPlanes(viewProjection);
+    {
+        cameraCullingPlanes_ = frustumPlanes(viewProjection);
+        for (const auto [planes, cascadeViewProjection] :
+             std::views::zip(cascadeCullingPlanes_, cascades.viewProjections))
+            planes = frustumPlanes(cascadeViewProjection);
+    }
 
     const FrameData frameData{.view = view,
                               .projection = projection,
@@ -254,7 +259,8 @@ void App::updateFrameData(Frame& frame)
                               .environmentTextureIndex = environmentTextureIndex(),
                               // On the first frame there's no history, so nothing has moved.
                               .previousViewProjection = previousViewProjection_.value_or(viewProjection),
-                              .frustumPlanes = cullingFrustumPlanes_};
+                              .cameraFrustumPlanes = cameraCullingPlanes_,
+                              .cascadeFrustumPlanes = cascadeCullingPlanes_};
     frame.shaderData.write(std::span{&frameData, 1});
     previousViewProjection_ = viewProjection;
 }
@@ -283,12 +289,12 @@ void App::recordCommandBuffer(VkCommandBuffer cb, uint32_t imageIndex, Frame& fr
     const uint32_t drawCommandScope = timer.begin(cb, "Draw commands");
     drawCommandPass_.record(cb, scene_, frame.shaderData.deviceAddress(), frameIndex);
     timer.end(cb, drawCommandScope);
-    const DrawCommands shadowCommands = drawCommandPass_.shadowCommands(frameIndex);
     // The prepass and the scene pass must draw the same list, or the scene pass's EQUAL depth test fails.
     const DrawCommands cameraCommands = drawCommandPass_.cameraCommands(frameIndex);
 
     const uint32_t shadowScope = timer.begin(cb, "Shadows");
-    shadowPass_.record(cb, scene_, shadowCommands, frame.shaderData.deviceAddress(), shadowSettings_);
+    shadowPass_.record(cb, scene_, drawCommandPass_.cascadeCommands(frameIndex), frame.shaderData.deviceAddress(),
+                       shadowSettings_);
     timer.end(cb, shadowScope);
 
     const uint32_t prepassScope = timer.begin(cb, "Depth prepass");

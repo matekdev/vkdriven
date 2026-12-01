@@ -90,8 +90,9 @@ ShadowPass::ShadowPass(const Device& device, const Allocator& allocator, const S
 {
 }
 
-void ShadowPass::record(VkCommandBuffer cb, const Scene& scene, const DrawCommands& drawCommands,
-                        VkDeviceAddress frameData, const ShadowSettings& settings) const
+void ShadowPass::record(VkCommandBuffer cb, const Scene& scene,
+                        const std::array<DrawCommands, cascadeCount>& cascadeCommands, VkDeviceAddress frameData,
+                        const ShadowSettings& settings) const
 {
     constexpr VkExtent2D extent{.width = size, .height = size};
 
@@ -129,7 +130,7 @@ void ShadowPass::record(VkCommandBuffer cb, const Scene& scene, const DrawComman
         // Reverse-Z: away from the light is smaller depth, so the bias is negative.
         vkCmdSetDepthBias(cb, -settings.constantBias, 0.0f, -settings.slopeBias);
 
-        recordSceneDraws(cb, pipeline_, textures_, scene, drawCommands, frameData, cascade);
+        recordSceneDraws(cb, pipeline_, textures_, scene, cascadeCommands[cascade], frameData, cascade);
         vkCmdEndRendering(cb);
     }
 

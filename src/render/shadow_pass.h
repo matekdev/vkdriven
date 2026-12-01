@@ -2,6 +2,7 @@
 
 #include <volk.h>
 
+#include "render/scene_draws.h"
 #include "vk/handle.h"
 #include "vk/image.h"
 #include "vk/shader_pipeline.h"
@@ -12,7 +13,6 @@
 
 class Allocator;
 class BindlessTextures;
-struct DrawCommands;
 class Device;
 class Scene;
 class PipelineCache;
@@ -61,7 +61,8 @@ class ShadowPass
                 .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
     }
 
-    void record(VkCommandBuffer cb, const Scene& scene, const DrawCommands& drawCommands, VkDeviceAddress frameData,
+    void record(VkCommandBuffer cb, const Scene& scene,
+                const std::array<DrawCommands, cascadeCount>& cascadeCommands, VkDeviceAddress frameData,
                 const ShadowSettings& settings) const;
 
   private:

@@ -36,11 +36,12 @@ struct FrameData
     uint32_t environmentTextureIndex;
     // Last frame's projection * view, for motion vectors.
     glm::mat4 previousViewProjection;
-    // World-space camera frustum planes for culling: xyz is the normal, pointing inside, and w the distance.
-    std::array<glm::vec4, 6> frustumPlanes;
+    // World-space frustum planes for culling, see frustumPlanes() in scene/camera.h.
+    std::array<glm::vec4, 6> cameraFrustumPlanes;
+    std::array<std::array<glm::vec4, 6>, ShadowPass::cascadeCount> cascadeFrustumPlanes;
 };
 static_assert(ShadowPass::cascadeCount == 4, "cascadeSplitDepths and cascadeTexelSizes hold one float per cascade");
-static_assert(sizeof(FrameData) == 640);
+static_assert(sizeof(FrameData) == 1024);
 
 struct DrawConstants
 {
