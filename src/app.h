@@ -29,6 +29,7 @@
 #include "vk/swapchain.h"
 #include "vk/texture.h"
 
+#include <array>
 #include <cstdint>
 #include <filesystem>
 #include <optional>
@@ -121,6 +122,8 @@ class App
     DirectionalLight light_;
     ShadowSettings shadowSettings_;
     TonemapSettings tonemapSettings_;
+    CullingSettings cullingSettings_;
+    std::array<glm::vec4, 6> cullingFrustumPlanes_{};
     std::vector<GpuTiming> gpuTimings_;
     float cpuRecordMilliseconds_{0.0f};
     Benchmark benchmark_;

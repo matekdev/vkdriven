@@ -18,18 +18,27 @@ class PipelineCache;
 class Scene;
 class ShaderCompiler;
 
+struct CullingSettings
+{
+    // Keeps culling against the frustum from when it was frozen, so you can fly out and see what's culled.
+    bool freeze{false};
+};
+
 // Must match DrawCommandConstants in shaders/draw_commands.slang.
 struct DrawCommandConstants
 {
+    VkDeviceAddress frame;
     VkDeviceAddress draws;
     VkDeviceAddress primitives;
-    VkDeviceAddress commands;
+    VkDeviceAddress transforms;
+    VkDeviceAddress cameraCommands;
+    VkDeviceAddress shadowCommands;
     uint32_t drawCount;
 };
 
-// Writes one VkDrawIndexedIndirectCommand per scene draw on the GPU, for the graphics passes to draw with
-// vkCmdDrawIndexedIndirect. Each frame in flight has its own command buffer, so a frame never overwrites
-// commands an earlier frame is still drawing with.
+// Writes the indirect draw commands for the scene on the GPU, one VkDrawIndexedIndirectCommand per draw:
+// a list for the camera passes with draws outside the frustum culled, and a full list for the shadow passes.
+// Each frame in flight has its own lists, so a frame never overwrites commands an earlier frame is still drawing.
 // Throws std::runtime_error from the constructor if the shader fails to compile.
 class DrawCommandPass
 {
@@ -41,14 +50,25 @@ class DrawCommandPass
     void reloadShaders();
 
     // Leaves the frame's commands ready to be read by indirect draws.
-    void record(VkCommandBuffer cb, const Scene& scene, uint32_t frameIndex) const;
+    void record(VkCommandBuffer cb, const Scene& scene, VkDeviceAddress frameData, uint32_t frameIndex) const;
 
-    [[nodiscard]] VkBuffer commands(uint32_t frameIndex) const
+    [[nodiscard]] VkBuffer cameraCommands(uint32_t frameIndex) const
     {
-        return commands_[frameIndex].handle();
+        return frames_[frameIndex].cameraCommands.handle();
+    }
+
+    [[nodiscard]] VkBuffer shadowCommands(uint32_t frameIndex) const
+    {
+        return frames_[frameIndex].shadowCommands.handle();
     }
 
   private:
+    struct FrameCommands
+    {
+        Buffer cameraCommands;
+        Buffer shadowCommands;
+    };
+
     [[nodiscard]] std::expected<ComputePipeline, std::string> build() const;
 
     const Device& device_;
@@ -56,5 +76,5 @@ class DrawCommandPass
     const PipelineCache& pipelineCache_;
     std::filesystem::path shaderPath_;
     ComputePipeline pipeline_;
-    std::array<Buffer, FrameResources::maxFramesInFlight> commands_;
+    std::array<FrameCommands, FrameResources::maxFramesInFlight> frames_;
 };

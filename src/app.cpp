@@ -159,6 +159,7 @@ void App::drawUi()
     drawLightPanel(light_);
     drawShadowPanel(shadowSettings_);
     drawTonemapPanel(tonemapSettings_);
+    drawCullingPanel(cullingSettings_);
 }
 
 void App::drawFrame()
@@ -234,6 +235,8 @@ void App::updateFrameData(Frame& frame)
     const glm::mat4 view = camera_.view();
     const glm::mat4 projection = camera_.projection(aspect);
     const glm::mat4 viewProjection = projection * view;
+    if (!cullingSettings_.freeze)
+        cullingFrustumPlanes_ = frustumPlanes(viewProjection);
 
     const FrameData frameData{.view = view,
                               .projection = projection,
@@ -248,7 +251,8 @@ void App::updateFrameData(Frame& frame)
                               .showCascades = shadowSettings_.showCascades ? 1u : 0u,
                               .environmentTextureIndex = environmentTextureIndex(),
                               // On the first frame there's no history, so nothing has moved.
-                              .previousViewProjection = previousViewProjection_.value_or(viewProjection)};
+                              .previousViewProjection = previousViewProjection_.value_or(viewProjection),
+                              .frustumPlanes = cullingFrustumPlanes_};
     frame.shaderData.write(std::span{&frameData, 1});
     previousViewProjection_ = viewProjection;
 }
@@ -275,20 +279,22 @@ void App::recordCommandBuffer(VkCommandBuffer cb, uint32_t imageIndex, Frame& fr
     const uint32_t frameScope = timer.begin(cb, "Frame");
 
     const uint32_t drawCommandScope = timer.begin(cb, "Draw commands");
-    drawCommandPass_.record(cb, scene_, frameIndex);
+    drawCommandPass_.record(cb, scene_, frame.shaderData.deviceAddress(), frameIndex);
     timer.end(cb, drawCommandScope);
-    const VkBuffer drawCommands = drawCommandPass_.commands(frameIndex);
+    const VkBuffer shadowCommands = drawCommandPass_.shadowCommands(frameIndex);
+    // The prepass and the scene pass must draw the same list, or the scene pass's EQUAL depth test fails.
+    const VkBuffer cameraCommands = drawCommandPass_.cameraCommands(frameIndex);
 
     const uint32_t shadowScope = timer.begin(cb, "Shadows");
-    shadowPass_.record(cb, scene_, drawCommands, frame.shaderData.deviceAddress(), shadowSettings_);
+    shadowPass_.record(cb, scene_, shadowCommands, frame.shaderData.deviceAddress(), shadowSettings_);
     timer.end(cb, shadowScope);
 
     const uint32_t prepassScope = timer.begin(cb, "Depth prepass");
-    depthPrepass_.record(cb, viewport_, scene_, drawCommands, frame.shaderData.deviceAddress());
+    depthPrepass_.record(cb, viewport_, scene_, cameraCommands, frame.shaderData.deviceAddress());
     timer.end(cb, prepassScope);
 
     const uint32_t sceneScope = timer.begin(cb, "Scene");
-    scenePass_.record(cb, viewport_, scene_, drawCommands, frame.shaderData.deviceAddress());
+    scenePass_.record(cb, viewport_, scene_, cameraCommands, frame.shaderData.deviceAddress());
     timer.end(cb, sceneScope);
 
     const uint32_t tonemapScope = timer.begin(cb, "Tonemap");

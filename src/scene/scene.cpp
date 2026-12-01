@@ -12,6 +12,7 @@
 #include <array>
 #include <cstddef>
 #include <format>
+#include <limits>
 #include <optional>
 #include <ranges>
 #include <utility>
@@ -203,8 +204,18 @@ std::expected<Scene, std::string> Scene::loadGltf(const Device& device, const Al
                 generateSmoothNormals(std::span{vertices}.subspan(firstVertex),
                                       std::span{indices}.subspan(firstIndex));
 
+            glm::vec3 boundsMin{std::numeric_limits<float>::max()};
+            glm::vec3 boundsMax{std::numeric_limits<float>::lowest()};
+            for (const Vertex& vertex : std::span{vertices}.subspan(firstVertex))
+            {
+                boundsMin = glm::min(boundsMin, vertex.pos);
+                boundsMax = glm::max(boundsMax, vertex.pos);
+            }
+
             primitives.push_back({
+                .boundsMin = boundsMin,
                 .firstIndex = static_cast<uint32_t>(firstIndex),
+                .boundsMax = boundsMax,
                 .indexCount = static_cast<uint32_t>(indexAccessor.count),
                 .vertexOffset = static_cast<int32_t>(firstVertex),
                 .materialIndex = primitive.materialIndex.has_value()

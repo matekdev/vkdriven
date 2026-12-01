@@ -2,7 +2,13 @@
 
 #include <glm/glm.hpp>
 
+#include <array>
+
 class Window;
+
+// The six world-space planes of what a view-projection matrix sees. xyz is the normal, pointing inside, and w the
+// distance, so a point p is inside a plane when dot(xyz, p) + w >= 0.
+std::array<glm::vec4, 6> frustumPlanes(const glm::mat4& viewProjection);
 
 // Fly camera with smoothed movement and look. Yaw 0 and pitch 0 look down -Z, matching glTF's forward direction.
 // Hold the right mouse button over the viewport to look around, and use WASD (plus Q/E for down/up) to fly.

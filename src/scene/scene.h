@@ -21,15 +21,20 @@ class Device;
 
 // One draw's worth of geometry: a range in the scene's shared index buffer, plus the offset added
 // to every index so it points at this primitive's vertices in the shared vertex buffer.
-// Uploaded to the GPU as-is, so it must match Primitive in shaders/draw_commands.slang.
+// The bounds are the local-space box around its vertices, for culling.
+// Uploaded to the GPU as-is, so it must match Primitive in shaders/scene_data.slang. Each vec3 is followed by a
+// 4-byte field and the struct is padded to a multiple of 16, so it has the same layout under std430 and scalar rules.
 struct Primitive
 {
+    glm::vec3 boundsMin{0.0f};
     uint32_t firstIndex{0};
+    glm::vec3 boundsMax{0.0f};
     uint32_t indexCount{0};
     int32_t vertexOffset{0};
     uint32_t materialIndex{0};
+    std::array<uint32_t, 2> padding{};
 };
-static_assert(sizeof(Primitive) == 16);
+static_assert(sizeof(Primitive) == 48);
 
 constexpr uint32_t whiteSrgbTextureIndex = 0;
 constexpr uint32_t whiteLinearTextureIndex = 1;
@@ -39,7 +44,7 @@ constexpr uint32_t flatNormalTextureIndex = 2;
 // Texture indices point into the scene's textures; materials without a texture use a 1x1 white one, so the
 // factors pass through unchanged. Color textures are sRGB, data textures (metallic-roughness) are linear.
 // Without a normal map, a 1x1 flat normal (0, 0, 1) leaves the vertex normal unchanged.
-// Uploaded to the GPU as-is, so it must match Material in shaders/scene.slang.
+// Uploaded to the GPU as-is, so it must match Material in shaders/scene_data.slang.
 struct Material
 {
     glm::vec4 baseColorFactor{1.0f};
@@ -63,7 +68,7 @@ struct SceneMesh
 
 // One thing to draw: which primitive, its material, and which world transform (index into the scene's transforms).
 // A mesh placed by several nodes produces one Draw per node per primitive.
-// Uploaded to the GPU as-is, so it must match Draw in shaders/common.slang and shaders/draw_commands.slang.
+// Uploaded to the GPU as-is, so it must match Draw in shaders/scene_data.slang.
 struct Draw
 {
     uint32_t primitiveIndex{0};
@@ -73,7 +78,7 @@ struct Draw
 static_assert(sizeof(Draw) == 12);
 
 // A node's world matrix, plus its inverse-transpose for normals (only the upper 3x3 is used).
-// Uploaded to the GPU as-is, so it must match Transform in shaders/scene.slang.
+// Uploaded to the GPU as-is, so it must match Transform in shaders/scene_data.slang.
 struct Transform
 {
     glm::mat4 model{1.0f};

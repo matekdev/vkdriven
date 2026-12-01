@@ -11,6 +11,7 @@ class Benchmark;
 class Camera;
 class Scene;
 class ViewportTarget;
+struct CullingSettings;
 struct DirectionalLight;
 struct ShadowSettings;
 struct TonemapSettings;
@@ -31,3 +32,4 @@ void drawStatsPanel(const Scene& scene, const ViewportTarget& viewport, const Ca
 void drawLightPanel(DirectionalLight& light);
 void drawShadowPanel(ShadowSettings& settings);
 void drawTonemapPanel(TonemapSettings& settings);
+void drawCullingPanel(CullingSettings& settings);

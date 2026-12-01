@@ -35,6 +35,18 @@ float keyAxis(ImGuiKey negative, ImGuiKey positive)
 
 } // namespace
 
+std::array<glm::vec4, 6> frustumPlanes(const glm::mat4& viewProjection)
+{
+    // Clip space keeps a point when -w <= x <= w, -w <= y <= w and 0 <= z <= w. Each inequality is one plane,
+    // and since clip = viewProjection * p, each one is a combination of the matrix's rows.
+    const glm::mat4 rows = glm::transpose(viewProjection);
+    std::array<glm::vec4, 6> planes{rows[3] + rows[0], rows[3] - rows[0], rows[3] + rows[1],
+                                    rows[3] - rows[1], rows[2],           rows[3] - rows[2]};
+    for (glm::vec4& plane : planes)
+        plane /= glm::length(glm::vec3{plane});
+    return planes;
+}
+
 Camera::Camera(glm::vec3 position, float yawRadians, float pitchRadians)
     : position_{position}, yaw_{yawRadians}, pitch_{pitchRadians}
 {

@@ -3,6 +3,7 @@
 #include <IconsFontAwesome6.h>
 
 #include "profiling/benchmark.h"
+#include "render/draw_command_pass.h"
 #include "render/shadow_pass.h"
 #include "render/tonemap_pass.h"
 #include "scene/camera.h"
@@ -108,5 +109,12 @@ void drawTonemapPanel(TonemapSettings& settings)
         settings.view = static_cast<ViewportView>(view);
     if (settings.view == ViewportView::MotionVectors)
         ImGui::SliderFloat("Motion scale", &settings.motionScale, 1.0f, 500.0f, "%.0f", ImGuiSliderFlags_Logarithmic);
+    ImGui::End();
+}
+
+void drawCullingPanel(CullingSettings& settings)
+{
+    ImGui::Begin(ICON_FA_EYE " Culling###Culling");
+    ImGui::Checkbox("Freeze culling", &settings.freeze);
     ImGui::End();
 }
