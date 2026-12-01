@@ -6,7 +6,6 @@
 #include "vk/shader_pipeline.h"
 
 #include <cstdint>
-#include <span>
 
 void recordSceneDraws(VkCommandBuffer cb, const ShaderPipeline& pipeline, const BindlessTextures& textures,
                       const Scene& scene, VkDeviceAddress frameData, uint32_t cascadeIndex)
@@ -27,10 +26,6 @@ void recordSceneDraws(VkCommandBuffer cb, const ShaderPipeline& pipeline, const 
                                   .cascadeIndex = cascadeIndex};
     vkCmdPushConstants(cb, pipeline.layout(), pushStages, 0, sizeof(DrawConstants), &constants);
 
-    const std::span<const Draw> draws = scene.draws();
-    for (uint32_t drawIndex = 0; drawIndex < draws.size(); drawIndex++)
-    {
-        const Primitive& primitive = scene.primitives()[draws[drawIndex].primitiveIndex];
-        vkCmdDrawIndexed(cb, primitive.indexCount, 1, primitive.firstIndex, primitive.vertexOffset, drawIndex);
-    }
+    const auto drawCount = static_cast<uint32_t>(scene.draws().size());
+    vkCmdDrawIndexedIndirect(cb, scene.drawCommandBuffer(), 0, drawCount, sizeof(VkDrawIndexedIndirectCommand));
 }

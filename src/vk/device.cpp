@@ -127,7 +127,8 @@ Device::Device(const Instance& instance, const Surface& surface)
         .synchronization2 = true,
         .dynamicRendering = true,
     };
-    VkPhysicalDeviceFeatures enabledVk10Features{.samplerAnisotropy = VK_TRUE};
+    VkPhysicalDeviceFeatures enabledVk10Features{
+        .multiDrawIndirect = VK_TRUE, .drawIndirectFirstInstance = VK_TRUE, .samplerAnisotropy = VK_TRUE};
 
     VkDeviceCreateInfo deviceCI{.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
                                 .pNext = &enabledVk13Features,

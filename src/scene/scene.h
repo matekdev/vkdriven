@@ -135,6 +135,12 @@ class Scene
         return drawBuffer_.deviceAddress();
     }
 
+    // One VkDrawIndexedIndirectCommand per draw, in the same order as draws().
+    [[nodiscard]] VkBuffer drawCommandBuffer() const
+    {
+        return drawCommandBuffer_.handle();
+    }
+
     [[nodiscard]] std::span<const Transform> transforms() const
     {
         return transforms_;
@@ -162,6 +168,7 @@ class Scene
     Buffer indexBuffer_;
     Buffer materialBuffer_;
     Buffer drawBuffer_;
+    Buffer drawCommandBuffer_;
     Buffer transformBuffer_;
     std::vector<Primitive> primitives_;
     std::vector<Material> materials_;
