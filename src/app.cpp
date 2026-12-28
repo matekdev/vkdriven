@@ -33,7 +33,7 @@ App::App(RunMode mode)
       frames_{device_, allocator_, commandPool_, sizeof(FrameData)},
       scene_{orThrow(Scene::loadGltf(device_, allocator_, commandPool_, scenePath))},
       environment_{orThrow(Texture::loadHdr(device_, allocator_, commandPool_, environmentPath))},
-      bindlessTextures_{device_, static_cast<uint32_t>(scene_.textures().size()) + 8},
+      bindlessTextures_{device_, static_cast<uint32_t>(scene_.textures().size()) + 9},
       pipelineCache_{device_, pipelineCachePath}, shaderDirectory_{VKDRIVEN_SHADER_DIR},
       drawCommandPass_{device_, allocator_, shaderCompiler_, pipelineCache_,
                        shaderDirectory_ / "draw_commands.slang", scene_},
@@ -41,8 +41,9 @@ App::App(RunMode mode)
                   shaderDirectory_ / "shadow.slang"},
       depthPrepass_{device_, shaderCompiler_, pipelineCache_, bindlessTextures_,
                     shaderDirectory_ / "depth_prepass.slang"},
-      ssaoPass_{device_,        allocator_,        commandPool_, shaderCompiler_,
-                pipelineCache_, bindlessTextures_, shaderDirectory_ / "ssao.slang"},
+      ssaoPass_{device_,        allocator_,        commandPool_,
+                shaderCompiler_, pipelineCache_,   bindlessTextures_,
+                shaderDirectory_ / "ssao.slang",   shaderDirectory_ / "ssao_blur.slang"},
       scenePass_{device_, shaderCompiler_, pipelineCache_, bindlessTextures_, shaderDirectory_ / "scene.slang",
                  shaderDirectory_ / "skybox.slang"},
       tonemapPass_{device_, shaderCompiler_, pipelineCache_, bindlessTextures_, shaderDirectory_ / "tonemap.slang"},
@@ -59,6 +60,9 @@ App::App(RunMode mode)
 
     const VkDescriptorImageInfo environmentInfo = environment_.descriptorInfo();
     bindlessTextures_.write(std::span{&environmentInfo, 1}, environmentTextureIndex());
+
+    const VkDescriptorImageInfo ssaoNoiseInfo = ssaoPass_.noiseDescriptorInfo();
+    bindlessTextures_.write(std::span{&ssaoNoiseInfo, 1}, ssaoNoiseTextureIndex());
 
     std::println("Loaded {}: {} meshes, {} primitives, {} vertices, {} indices, {} draws, {} transforms, {} textures",
                  scenePath, scene_.meshes().size(), scene_.primitives().size(), scene_.vertexCount(),
@@ -313,7 +317,11 @@ void App::recordCommandBuffer(VkCommandBuffer cb, uint32_t imageIndex, Frame& fr
     timer.end(cb, prepassScope);
 
     const uint32_t ssaoScope = timer.begin(cb, "SSAO");
-    ssaoPass_.record(cb, viewport_, {.depth = depthTextureIndex(), .normal = normalTextureIndex()},
+    ssaoPass_.record(cb, viewport_,
+                     {.depth = depthTextureIndex(),
+                      .normal = normalTextureIndex(),
+                      .noise = ssaoNoiseTextureIndex(),
+                      .ssao = ssaoTextureIndex()},
                      frame.shaderData.deviceAddress(), ssaoSettings_);
     timer.end(cb, ssaoScope);
 
@@ -326,7 +334,7 @@ void App::recordCommandBuffer(VkCommandBuffer cb, uint32_t imageIndex, Frame& fr
                         {.hdr = hdrTextureIndex(),
                          .normal = normalTextureIndex(),
                          .motion = motionTextureIndex(),
-                         .ssao = ssaoTextureIndex(),
+                         .ssao = ssaoBlurTextureIndex(),
                          .ssaoRaw = ssaoTextureIndex()},
                         tonemapSettings_);
     timer.end(cb, tonemapScope);

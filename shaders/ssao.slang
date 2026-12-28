@@ -6,11 +6,13 @@ struct SsaoConstants
     float4* kernel;
     uint depthTextureIndex;
     uint normalTextureIndex;
+    uint noiseTextureIndex;
     float radius;
     float bias;
     uint sampleCount;
     float power;
     uint rangeCheck;
+    uint useNoise;
 };
 
 [[vk::push_constant]] SsaoConstants constants;
@@ -53,8 +55,14 @@ float main(VSOutput input)
     float3 viewPos = ViewPosition(input.UV, depth);
 
     float3 reference = abs(normal.x) < 0.999 ? float3(1.0, 0.0, 0.0) : float3(0.0, 1.0, 0.0);
-    float3 tangent = normalize(reference - normal * dot(reference, normal));
-    float3 bitangent = cross(normal, tangent);
+    float3 baseTangent = normalize(reference - normal * dot(reference, normal));
+    float3 baseBitangent = cross(normal, baseTangent);
+
+    float2 rotation = constants.useNoise != 0
+        ? textures[constants.noiseTextureIndex].Sample(input.Pos.xy / 4.0).xy
+        : float2(1.0, 0.0);
+    float3 tangent = baseTangent * rotation.x + baseBitangent * rotation.y;
+    float3 bitangent = -baseTangent * rotation.y + baseBitangent * rotation.x;
 
     float occlusion = 0.0;
     for (uint i = 0; i < constants.sampleCount; i++)

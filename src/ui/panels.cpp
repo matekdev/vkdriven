@@ -107,6 +107,8 @@ void drawSsaoPanel(SsaoSettings& settings)
         settings.sampleCount = static_cast<uint32_t>(samples);
     ImGui::SliderFloat("Power", &settings.power, 0.5f, 4.0f, "%.2f");
     ImGui::Checkbox("Range check", &settings.rangeCheck);
+    ImGui::Checkbox("Noise", &settings.useNoise);
+    ImGui::Checkbox("Blur", &settings.blur);
     ImGui::End();
 }
 
