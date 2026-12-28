@@ -187,7 +187,12 @@ float4 main(VSOutput input)
     // The vertex normal, not the normal-mapped one: the offset has to follow the geometry the shadow map stored.
     float3 Lo = (diffuse + specular) * radiance * NdotL * Shadow(input.WorldPos, vertexNormal, cascade);
 
-    float3 ambient = ambientStrength * albedo;
+    Sampler2D ssaoTexture = textures[constants.frame->ssaoTextureIndex];
+    float2 ssaoSize;
+    ssaoTexture.GetDimensions(ssaoSize.x, ssaoSize.y);
+    float ao = ssaoTexture.Sample(input.Pos.xy / ssaoSize).r;
+
+    float3 ambient = ambientStrength * albedo * ao;
     float3 color = ambient + Lo;
     if (constants.frame->showCascades != 0 && cascade < cascadeCount)
         color *= cascadeColors[cascade];

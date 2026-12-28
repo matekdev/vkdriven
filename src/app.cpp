@@ -269,7 +269,8 @@ void App::updateFrameData(Frame& frame)
                               // On the first frame there's no history, so nothing has moved.
                               .previousViewProjection = previousViewProjection_.value_or(viewProjection),
                               .cameraFrustumPlanes = cameraCullingPlanes_,
-                              .cascadeFrustumPlanes = cascadeCullingPlanes_};
+                              .cascadeFrustumPlanes = cascadeCullingPlanes_,
+                              .ssaoTextureIndex = ssaoBlurTextureIndex()};
     frame.shaderData.write(std::span{&frameData, 1});
     previousViewProjection_ = viewProjection;
 }

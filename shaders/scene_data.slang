@@ -20,6 +20,8 @@ public struct FrameData
     public float4x4 previousViewProjection;
     public float4 cameraFrustumPlanes[6];
     public float4 cascadeFrustumPlanes[4][6];
+    public uint ssaoTextureIndex;
+    public uint3 padding;
 };
 
 // The rest are in src/scene/scene.h.
