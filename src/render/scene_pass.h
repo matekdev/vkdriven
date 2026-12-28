@@ -23,6 +23,7 @@ struct FrameData
 {
     glm::mat4 view;
     glm::mat4 projection;
+    glm::mat4 inverseProjection;
     glm::vec4 directionToLight;
     glm::vec4 cameraPosition;
     glm::vec4 lightRadiance;
@@ -41,7 +42,7 @@ struct FrameData
     std::array<std::array<glm::vec4, 6>, ShadowPass::cascadeCount> cascadeFrustumPlanes;
 };
 static_assert(ShadowPass::cascadeCount == 4, "cascadeSplitDepths and cascadeTexelSizes hold one float per cascade");
-static_assert(sizeof(FrameData) == 1024);
+static_assert(sizeof(FrameData) == 1088);
 
 struct DrawConstants
 {

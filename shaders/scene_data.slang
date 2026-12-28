@@ -6,6 +6,7 @@ public struct FrameData
 {
     public float4x4 view;
     public float4x4 projection;
+    public float4x4 inverseProjection;
     public float4 directionToLight;
     public float4 cameraPosition;
     public float4 lightRadiance;

@@ -41,6 +41,7 @@ App::App(RunMode mode)
                   shaderDirectory_ / "shadow.slang"},
       depthPrepass_{device_, shaderCompiler_, pipelineCache_, bindlessTextures_,
                     shaderDirectory_ / "depth_prepass.slang"},
+      ssaoPass_{device_, shaderCompiler_, pipelineCache_, bindlessTextures_, shaderDirectory_ / "ssao.slang"},
       scenePass_{device_, shaderCompiler_, pipelineCache_, bindlessTextures_, shaderDirectory_ / "scene.slang",
                  shaderDirectory_ / "skybox.slang"},
       tonemapPass_{device_, shaderCompiler_, pipelineCache_, bindlessTextures_, shaderDirectory_ / "tonemap.slang"},
@@ -94,6 +95,7 @@ void App::run()
             drawCommandPass_.reloadShaders();
             shadowPass_.reloadShaders();
             depthPrepass_.reloadShaders();
+            ssaoPass_.reloadShaders();
             scenePass_.reloadShaders();
             tonemapPass_.reloadShaders();
         }
@@ -247,6 +249,7 @@ void App::updateFrameData(Frame& frame)
 
     const FrameData frameData{.view = view,
                               .projection = projection,
+                              .inverseProjection = glm::inverse(projection),
                               .directionToLight = glm::vec4{light_.directionToLight(), 0.0f},
                               .cameraPosition = glm::vec4{camera_.worldPosition(), 0.0f},
                               .lightRadiance = glm::vec4{light_.radiance(), 0.0f},
@@ -307,6 +310,11 @@ void App::recordCommandBuffer(VkCommandBuffer cb, uint32_t imageIndex, Frame& fr
     depthPrepass_.record(cb, viewport_, scene_, cameraCommands, frame.shaderData.deviceAddress());
     timer.end(cb, prepassScope);
 
+    const uint32_t ssaoScope = timer.begin(cb, "SSAO");
+    ssaoPass_.record(cb, viewport_, {.depth = depthTextureIndex(), .normal = normalTextureIndex()},
+                     frame.shaderData.deviceAddress());
+    timer.end(cb, ssaoScope);
+
     const uint32_t sceneScope = timer.begin(cb, "Scene");
     scenePass_.record(cb, viewport_, scene_, cameraCommands, frame.shaderData.deviceAddress());
     timer.end(cb, sceneScope);
@@ -316,7 +324,7 @@ void App::recordCommandBuffer(VkCommandBuffer cb, uint32_t imageIndex, Frame& fr
                         {.hdr = hdrTextureIndex(),
                          .normal = normalTextureIndex(),
                          .motion = motionTextureIndex(),
-                         .ssao = ssaoBlurTextureIndex(),
+                         .ssao = ssaoTextureIndex(),
                          .ssaoRaw = ssaoTextureIndex()},
                         tonemapSettings_);
     timer.end(cb, tonemapScope);

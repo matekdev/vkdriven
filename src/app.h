@@ -11,6 +11,7 @@
 #include "render/draw_command_pass.h"
 #include "render/scene_pass.h"
 #include "render/shadow_pass.h"
+#include "render/ssao_pass.h"
 #include "render/tonemap_pass.h"
 #include "scene/camera.h"
 #include "scene/light.h"
@@ -127,6 +128,7 @@ class App
     DrawCommandPass drawCommandPass_;
     ShadowPass shadowPass_;
     DepthPrepass depthPrepass_;
+    SsaoPass ssaoPass_;
     ScenePass scenePass_;
     TonemapPass tonemapPass_;
     FileWatcher shaderWatcher_;

@@ -66,6 +66,8 @@ add_executable(vkdriven
     src/render/shadow_cascades.h
     src/render/shadow_pass.cpp
     src/render/shadow_pass.h
+    src/render/ssao_pass.cpp
+    src/render/ssao_pass.h
     src/render/tonemap_pass.cpp
     src/render/tonemap_pass.h
     src/scene/camera.cpp
