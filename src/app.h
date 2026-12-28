@@ -91,6 +91,21 @@ class App
         return normalTextureIndex() + 1;
     }
 
+    [[nodiscard]] uint32_t depthTextureIndex() const
+    {
+        return motionTextureIndex() + 1;
+    }
+
+    [[nodiscard]] uint32_t ssaoTextureIndex() const
+    {
+        return depthTextureIndex() + 1;
+    }
+
+    [[nodiscard]] uint32_t ssaoBlurTextureIndex() const
+    {
+        return ssaoTextureIndex() + 1;
+    }
+
     // The viewport images are recreated on resize, so their descriptors are rewritten then too.
     void writeViewportDescriptors();
 

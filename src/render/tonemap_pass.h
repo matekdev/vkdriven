@@ -28,7 +28,9 @@ enum class ViewportView : uint32_t
 {
     Lit,
     Normals,
-    MotionVectors
+    MotionVectors,
+    Ssao,
+    SsaoRaw
 };
 
 struct TonemapSettings
@@ -46,6 +48,8 @@ struct ViewportTextureIndices
     uint32_t hdr;
     uint32_t normal;
     uint32_t motion;
+    uint32_t ssao;
+    uint32_t ssaoRaw;
 };
 
 struct TonemapConstants

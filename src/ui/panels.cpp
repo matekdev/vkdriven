@@ -106,7 +106,7 @@ void drawTonemapPanel(TonemapSettings& settings)
         settings.tonemapper = static_cast<Tonemapper>(tonemapper);
     ImGui::SliderFloat("Exposure", &settings.exposure, 0.01f, 10.0f, "%.2f", ImGuiSliderFlags_Logarithmic);
 
-    constexpr auto viewNames = std::to_array<const char*>({"Lit", "Normals", "Motion vectors"});
+    constexpr auto viewNames = std::to_array<const char*>({"Lit", "Normals", "Motion vectors", "SSAO", "SSAO (raw)"});
     int view = static_cast<int>(settings.view);
     if (ImGui::Combo("View", &view, viewNames.data(), static_cast<int>(viewNames.size())))
         settings.view = static_cast<ViewportView>(view);
