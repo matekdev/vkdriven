@@ -5,6 +5,7 @@
 #include "profiling/benchmark.h"
 #include "render/draw_command_pass.h"
 #include "render/shadow_pass.h"
+#include "render/ssao_pass.h"
 #include "render/tonemap_pass.h"
 #include "scene/camera.h"
 #include "scene/light.h"
@@ -92,6 +93,20 @@ void drawShadowPanel(ShadowSettings& settings)
     ImGui::SliderFloat("Distance", &settings.distance, 5.0f, 100.0f, "%.0f m");
     ImGui::SliderFloat("Split lambda", &settings.splitLambda, 0.0f, 1.0f, "%.2f");
     ImGui::Checkbox("Show cascades", &settings.showCascades);
+    ImGui::End();
+}
+
+void drawSsaoPanel(SsaoSettings& settings)
+{
+    ImGui::Begin(ICON_FA_CIRCLE_HALF_STROKE " SSAO###SSAO");
+    ImGui::Checkbox("Enabled", &settings.enabled);
+    ImGui::SliderFloat("Radius", &settings.radius, 0.05f, 2.0f, "%.2f m");
+    ImGui::SliderFloat("Bias", &settings.bias, 0.0f, 0.1f, "%.3f m");
+    int samples = static_cast<int>(settings.sampleCount);
+    if (ImGui::SliderInt("Samples", &samples, 1, static_cast<int>(SsaoPass::maxSampleCount)))
+        settings.sampleCount = static_cast<uint32_t>(samples);
+    ImGui::SliderFloat("Power", &settings.power, 0.5f, 4.0f, "%.2f");
+    ImGui::Checkbox("Range check", &settings.rangeCheck);
     ImGui::End();
 }
 

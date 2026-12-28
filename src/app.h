@@ -138,6 +138,7 @@ class App
     Camera camera_{glm::vec3{-8.0f, 2.0f, 0.0f}, glm::radians(90.0f), 0.0f};
     DirectionalLight light_;
     ShadowSettings shadowSettings_;
+    SsaoSettings ssaoSettings_;
     TonemapSettings tonemapSettings_;
     CullingSettings cullingSettings_;
     std::array<glm::vec4, 6> cameraCullingPlanes_{};

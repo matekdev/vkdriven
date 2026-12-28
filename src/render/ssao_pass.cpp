@@ -1,27 +1,75 @@
 #include "render/ssao_pass.h"
 
+#include <glm/glm.hpp>
+
 #include "ui/viewport_target.h"
 #include "vk/bindless_textures.h"
 #include "vk/commands.h"
 #include "vk/sync.h"
+#include "vk/upload.h"
 
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <random>
 #include <utility>
 
-SsaoPass::SsaoPass(const Device& device, const ShaderCompiler& shaderCompiler, const PipelineCache& pipelineCache,
+namespace
+{
+
+float radicalInverseBase2(uint32_t n)
+{
+    uint32_t reversed = 0;
+    for (int bit = 0; bit < 32; bit++)
+    {
+        reversed = (reversed << 1) | (n & 1u);
+        n >>= 1;
+    }
+    return static_cast<float>(reversed) * 0x1p-32f;
+}
+
+std::array<glm::vec4, SsaoPass::maxSampleCount> generateHemisphereKernel()
+{
+    std::mt19937 rng{42};
+    std::uniform_real_distribution<float> unitSigned{-1.0f, 1.0f};
+    std::uniform_real_distribution<float> unitHemisphereZ{0.05f, 1.0f};
+
+    std::array<glm::vec4, SsaoPass::maxSampleCount> kernel{};
+    for (uint32_t i = 0; i < SsaoPass::maxSampleCount; i++)
+    {
+        glm::vec3 sample{unitSigned(rng), unitSigned(rng), unitHemisphereZ(rng)};
+        sample = glm::normalize(sample);
+
+        const float t = radicalInverseBase2(i + 1);
+        const float scale = std::lerp(0.1f, 1.0f, t * t);
+        sample *= scale;
+
+        kernel[i] = glm::vec4{sample, 0.0f};
+    }
+    return kernel;
+}
+
+} // namespace
+
+SsaoPass::SsaoPass(const Device& device, const Allocator& allocator, const CommandPool& commandPool,
+                   const ShaderCompiler& shaderCompiler, const PipelineCache& pipelineCache,
                    const BindlessTextures& textures, std::filesystem::path shaderPath)
-    : textures_{textures}, pipeline_{device,
-                                     shaderCompiler,
-                                     pipelineCache,
-                                     std::move(shaderPath),
-                                     {.setLayout = textures.layout(),
-                                      .pushConstantSize = sizeof(SsaoConstants),
-                                      .colorFormats = {ViewportTarget::ssaoFormat},
-                                      .vertexInput = VertexInput::None}}
+    : textures_{textures},
+      kernelBuffer_{uploadDeviceLocalBuffer(allocator, commandPool, generateHemisphereKernel(),
+                                            VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT)},
+      pipeline_{device,
+                shaderCompiler,
+                pipelineCache,
+                std::move(shaderPath),
+                {.setLayout = textures.layout(),
+                 .pushConstantSize = sizeof(SsaoConstants),
+                 .colorFormats = {ViewportTarget::ssaoFormat},
+                 .vertexInput = VertexInput::None}}
 {
 }
 
 void SsaoPass::record(VkCommandBuffer cb, const ViewportTarget& target, const SsaoTextureIndices& textureIndices,
-                      VkDeviceAddress frameData) const
+                      VkDeviceAddress frameData, const SsaoSettings& settings) const
 {
     const VkExtent2D extent = target.extent();
 
@@ -35,11 +83,13 @@ void SsaoPass::record(VkCommandBuffer cb, const ViewportTarget& target, const Ss
                          .image = target.ssao().handle(),
                          .subresourceRange = subresourceRange(VK_IMAGE_ASPECT_COLOR_BIT)});
 
-    VkRenderingAttachmentInfo colorAttachmentInfo{.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
-                                                  .imageView = target.ssao().view(),
-                                                  .imageLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
-                                                  .loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
-                                                  .storeOp = VK_ATTACHMENT_STORE_OP_STORE};
+    VkRenderingAttachmentInfo colorAttachmentInfo{
+        .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
+        .imageView = target.ssao().view(),
+        .imageLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
+        .loadOp = settings.enabled ? VK_ATTACHMENT_LOAD_OP_DONT_CARE : VK_ATTACHMENT_LOAD_OP_CLEAR,
+        .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
+        .clearValue{.color{1.0f, 1.0f, 1.0f, 1.0f}}};
     VkRenderingInfo renderingInfo{.sType = VK_STRUCTURE_TYPE_RENDERING_INFO,
                                   .renderArea{.extent = extent},
                                   .layerCount = 1,
@@ -47,16 +97,27 @@ void SsaoPass::record(VkCommandBuffer cb, const ViewportTarget& target, const Ss
                                   .pColorAttachments = &colorAttachmentInfo};
     vkCmdBeginRendering(cb, &renderingInfo);
 
-    setViewportAndScissor(cb, extent);
+    if (settings.enabled)
+    {
+        setViewportAndScissor(cb, extent);
 
-    vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline_.handle());
-    const VkDescriptorSet textureSet = textures_.set();
-    vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline_.layout(), 0, 1, &textureSet, 0, nullptr);
+        vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline_.handle());
+        const VkDescriptorSet textureSet = textures_.set();
+        vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline_.layout(), 0, 1, &textureSet, 0, nullptr);
 
-    constexpr VkShaderStageFlags pushStages = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
-    const SsaoConstants constants{.frame = frameData, .textures = textureIndices};
-    vkCmdPushConstants(cb, pipeline_.layout(), pushStages, 0, sizeof(SsaoConstants), &constants);
-    vkCmdDraw(cb, 3, 1, 0, 0);
+        constexpr VkShaderStageFlags pushStages = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
+        const SsaoConstants constants{.frame = frameData,
+                                      .kernel = kernelBuffer_.deviceAddress(),
+                                      .textures = textureIndices,
+                                      .radius = settings.radius,
+                                      .bias = settings.bias,
+                                      .sampleCount = std::clamp(settings.sampleCount, 1u, maxSampleCount),
+                                      .power = settings.power,
+                                      .rangeCheck = settings.rangeCheck ? 1u : 0u};
+        vkCmdPushConstants(cb, pipeline_.layout(), pushStages, 0, sizeof(SsaoConstants), &constants);
+        vkCmdDraw(cb, 3, 1, 0, 0);
+    }
+
     vkCmdEndRendering(cb);
 
     pipelineBarrier(cb, {.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,

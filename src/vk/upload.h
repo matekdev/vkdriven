@@ -20,5 +20,6 @@ template <std::ranges::contiguous_range Range>
 Buffer uploadDeviceLocalBuffer(const Allocator& allocator, const CommandPool& commandPool, const Range& data,
                                VkBufferUsageFlags usage)
 {
-    return uploadDeviceLocalBuffer(allocator, commandPool, std::as_bytes(std::span{data}), usage);
+    return uploadDeviceLocalBuffer(allocator, commandPool, std::span<const std::byte>{std::as_bytes(std::span{data})},
+                                   usage);
 }

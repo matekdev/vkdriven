@@ -41,7 +41,8 @@ App::App(RunMode mode)
                   shaderDirectory_ / "shadow.slang"},
       depthPrepass_{device_, shaderCompiler_, pipelineCache_, bindlessTextures_,
                     shaderDirectory_ / "depth_prepass.slang"},
-      ssaoPass_{device_, shaderCompiler_, pipelineCache_, bindlessTextures_, shaderDirectory_ / "ssao.slang"},
+      ssaoPass_{device_,        allocator_,        commandPool_, shaderCompiler_,
+                pipelineCache_, bindlessTextures_, shaderDirectory_ / "ssao.slang"},
       scenePass_{device_, shaderCompiler_, pipelineCache_, bindlessTextures_, shaderDirectory_ / "scene.slang",
                  shaderDirectory_ / "skybox.slang"},
       tonemapPass_{device_, shaderCompiler_, pipelineCache_, bindlessTextures_, shaderDirectory_ / "tonemap.slang"},
@@ -160,6 +161,7 @@ void App::drawUi()
     drawStatsPanel(scene_, viewport_, camera_, gpuTimings_, cpuRecordMilliseconds_, benchmark_, visibleDrawCounts_);
     drawLightPanel(light_);
     drawShadowPanel(shadowSettings_);
+    drawSsaoPanel(ssaoSettings_);
     drawTonemapPanel(tonemapSettings_);
     drawCullingPanel(cullingSettings_);
 }
@@ -312,7 +314,7 @@ void App::recordCommandBuffer(VkCommandBuffer cb, uint32_t imageIndex, Frame& fr
 
     const uint32_t ssaoScope = timer.begin(cb, "SSAO");
     ssaoPass_.record(cb, viewport_, {.depth = depthTextureIndex(), .normal = normalTextureIndex()},
-                     frame.shaderData.deviceAddress());
+                     frame.shaderData.deviceAddress(), ssaoSettings_);
     timer.end(cb, ssaoScope);
 
     const uint32_t sceneScope = timer.begin(cb, "Scene");

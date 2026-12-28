@@ -3,8 +3,14 @@ import scene_data;
 struct SsaoConstants
 {
     FrameData* frame;
+    float4* kernel;
     uint depthTextureIndex;
     uint normalTextureIndex;
+    float radius;
+    float bias;
+    uint sampleCount;
+    float power;
+    uint rangeCheck;
 };
 
 [[vk::push_constant]] SsaoConstants constants;
@@ -39,7 +45,45 @@ float main(VSOutput input)
     if (depth == 0.0)
         return 1.0;
 
+    float3 normal = textures[constants.normalTextureIndex].Sample(input.UV).xyz;
+    if (dot(normal, normal) < 0.0001)
+        return 1.0;
+    normal = normalize(normal);
+
     float3 viewPos = ViewPosition(input.UV, depth);
-    float distance = -viewPos.z;
-    return saturate(1.0 - distance / 30.0);
+
+    float3 reference = abs(normal.x) < 0.999 ? float3(1.0, 0.0, 0.0) : float3(0.0, 1.0, 0.0);
+    float3 tangent = normalize(reference - normal * dot(reference, normal));
+    float3 bitangent = cross(normal, tangent);
+
+    float occlusion = 0.0;
+    for (uint i = 0; i < constants.sampleCount; i++)
+    {
+        float3 sample = constants.kernel[i].xyz;
+        float3 offset = tangent * sample.x + bitangent * sample.y + normal * sample.z;
+        float3 samplePos = viewPos + offset * constants.radius;
+
+        float4 clip = mul(constants.frame->projection, float4(samplePos, 1.0));
+        float2 sampleUv = (clip.xy / clip.w) * 0.5 + 0.5;
+        if (sampleUv.x < 0.0 || sampleUv.x > 1.0 || sampleUv.y < 0.0 || sampleUv.y > 1.0)
+            continue;
+
+        float sampleRawDepth = textures[constants.depthTextureIndex].Sample(sampleUv).r;
+        if (sampleRawDepth == 0.0)
+            continue;
+
+        float3 occluderPos = ViewPosition(sampleUv, sampleRawDepth);
+        float surfaceDepth = -occluderPos.z;
+        float sampleDepth = -samplePos.z;
+        if (surfaceDepth < sampleDepth - constants.bias)
+        {
+            float rangeWeight = constants.rangeCheck != 0
+                ? smoothstep(0.0, 1.0, constants.radius / max(abs(viewPos.z - occluderPos.z), 0.0001))
+                : 1.0;
+            occlusion += rangeWeight;
+        }
+    }
+
+    float ao = 1.0 - occlusion / float(constants.sampleCount);
+    return pow(saturate(ao), constants.power);
 }
