@@ -152,7 +152,7 @@ float3 Specular(float3 N, float3 V, float3 L, float3 H, float3 F, float roughnes
 }
 
 [shader("fragment")]
-float4 main(VSOutput input)
+float4 main(VSOutput input, bool isFrontFace : SV_IsFrontFace)
 {
     Draw draw = constants.draws[input.DrawIndex];
     Material material = constants.materials[draw.materialIndex];
@@ -167,6 +167,11 @@ float4 main(VSOutput input)
 
     float3 vertexNormal = normalize(input.Normal);
     float3 N = ApplyNormalMap(vertexNormal, input.Tangent, material, input.UV);
+    if (!isFrontFace)
+    {
+        vertexNormal = -vertexNormal;
+        N = -N;
+    }
     float3 L = normalize(constants.frame->directionToLight.xyz);
     float3 V = normalize(constants.frame->cameraPosition.xyz - input.WorldPos);
     float3 H = normalize(L + V);
@@ -187,7 +192,12 @@ float4 main(VSOutput input)
     // The vertex normal, not the normal-mapped one: the offset has to follow the geometry the shadow map stored.
     float3 Lo = (diffuse + specular) * radiance * NdotL * Shadow(input.WorldPos, vertexNormal, cascade);
 
-    float3 ambient = ambientStrength * albedo;
+    Sampler2D ssaoTexture = textures[constants.frame->ssaoTextureIndex];
+    float2 ssaoSize;
+    ssaoTexture.GetDimensions(ssaoSize.x, ssaoSize.y);
+    float ao = ssaoTexture.Sample(input.Pos.xy / ssaoSize).r;
+
+    float3 ambient = ambientStrength * albedo * ao;
     float3 color = ambient + Lo;
     if (constants.frame->showCascades != 0 && cascade < cascadeCount)
         color *= cascadeColors[cascade];

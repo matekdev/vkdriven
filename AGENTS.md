@@ -23,13 +23,6 @@ The Vulkan core follows [How to Vulkan](https://www.howtovulkan.com/) (source: h
 
 - **Never commit or push.** Leave all changes uncommitted so the owner can review them first. Only commit when the owner explicitly asks for that specific change.
 
-## What AI may write
-
-This is a learning project.
-
-- **Write freely:** build files (CMake, vcpkg, CI), utilities (logging, file watching, asset-loading plumbing), ImGui panels.
-- **Explain and review only, don't write:** Vulkan setup (instance, device, swapchain), synchronization and barriers, descriptors / bindless / buffer device address, all shaders, culling and GPU-driven rendering code.
-
 ## Build
 
 Windows only. Requires Visual Studio 2026 with the C++ workload (MSVC, CMake, Ninja, vcpkg) and the Vulkan SDK for validation layers.

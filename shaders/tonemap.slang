@@ -3,6 +3,8 @@ struct TonemapConstants
     uint hdrTextureIndex;
     uint normalTextureIndex;
     uint motionTextureIndex;
+    uint ssaoTextureIndex;
+    uint ssaoRawTextureIndex;
     float exposure;
     uint tonemapper;
     uint view;
@@ -23,6 +25,8 @@ static const uint TONEMAPPER_PBR_NEUTRAL = 4;
 static const uint VIEW_LIT = 0;
 static const uint VIEW_NORMALS = 1;
 static const uint VIEW_MOTION_VECTORS = 2;
+static const uint VIEW_SSAO = 3;
+static const uint VIEW_SSAO_RAW = 4;
 
 struct VSOutput
 {
@@ -126,6 +130,16 @@ float4 main(VSOutput input)
     {
         float2 motion = textures[constants.motionTextureIndex].Sample(input.UV).xy;
         return float4(abs(motion) * constants.motionScale, 0.0, 1.0);
+    }
+    if (constants.view == VIEW_SSAO)
+    {
+        float ao = textures[constants.ssaoTextureIndex].Sample(input.UV).r;
+        return float4(ao, ao, ao, 1.0);
+    }
+    if (constants.view == VIEW_SSAO_RAW)
+    {
+        float ao = textures[constants.ssaoRawTextureIndex].Sample(input.UV).r;
+        return float4(ao, ao, ao, 1.0);
     }
 
     float3 hdr = textures[constants.hdrTextureIndex].Sample(input.UV).rgb * constants.exposure;

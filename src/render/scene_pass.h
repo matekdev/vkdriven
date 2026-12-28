@@ -23,6 +23,7 @@ struct FrameData
 {
     glm::mat4 view;
     glm::mat4 projection;
+    glm::mat4 inverseProjection;
     glm::vec4 directionToLight;
     glm::vec4 cameraPosition;
     glm::vec4 lightRadiance;
@@ -39,9 +40,11 @@ struct FrameData
     // World-space frustum planes for culling, see frustumPlanes() in scene/camera.h.
     std::array<glm::vec4, 6> cameraFrustumPlanes;
     std::array<std::array<glm::vec4, 6>, ShadowPass::cascadeCount> cascadeFrustumPlanes;
+    uint32_t ssaoTextureIndex;
+    std::array<uint32_t, 3> padding{};
 };
 static_assert(ShadowPass::cascadeCount == 4, "cascadeSplitDepths and cascadeTexelSizes hold one float per cascade");
-static_assert(sizeof(FrameData) == 1024);
+static_assert(sizeof(FrameData) == 1104);
 
 struct DrawConstants
 {

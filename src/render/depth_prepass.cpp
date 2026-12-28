@@ -31,8 +31,7 @@ void DepthPrepass::record(VkCommandBuffer cb, const ViewportTarget& target, cons
 {
     const VkExtent2D extent = target.extent();
 
-    // The previous frame may still be reading these: the tonemap pass samples normals and motion for its debug
-    // views, and the scene pass depth-tests against depth. Wait for those before clearing them.
+    // Wait for the previous frame's reads before clearing.
     const auto colorTargetBarrier = [](const Image& image) -> VkImageMemoryBarrier2
     {
         return {.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
@@ -50,9 +49,10 @@ void DepthPrepass::record(VkCommandBuffer cb, const ViewportTarget& target, cons
                 {colorTargetBarrier(target.normal()),
                  colorTargetBarrier(target.motion()),
                  {.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
-                  .srcStageMask =
-                      VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,
-                  .srcAccessMask = VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+                  .srcStageMask = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT |
+                                  VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT |
+                                  VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,
+                  .srcAccessMask = VK_ACCESS_2_NONE,
                   .dstStageMask =
                       VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,
                   .dstAccessMask =
@@ -107,5 +107,21 @@ void DepthPrepass::record(VkCommandBuffer cb, const ViewportTarget& target, cons
                 .image = image.handle(),
                 .subresourceRange = subresourceRange(VK_IMAGE_ASPECT_COLOR_BIT)};
     };
-    pipelineBarrier(cb, std::to_array({sampledBarrier(target.normal()), sampledBarrier(target.motion())}));
+    pipelineBarrier(
+        cb, std::to_array<VkImageMemoryBarrier2>(
+                {sampledBarrier(target.normal()),
+                 sampledBarrier(target.motion()),
+                 {.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
+                  .srcStageMask =
+                      VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,
+                  .srcAccessMask = VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+                  .dstStageMask = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT |
+                                  VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT |
+                                  VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,
+                  .dstAccessMask =
+                      VK_ACCESS_2_SHADER_SAMPLED_READ_BIT | VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_READ_BIT,
+                  .oldLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
+                  .newLayout = VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL,
+                  .image = target.depth().handle(),
+                  .subresourceRange = subresourceRange(VK_IMAGE_ASPECT_DEPTH_BIT)}}));
 }

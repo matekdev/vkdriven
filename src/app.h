@@ -11,6 +11,7 @@
 #include "render/draw_command_pass.h"
 #include "render/scene_pass.h"
 #include "render/shadow_pass.h"
+#include "render/ssao_pass.h"
 #include "render/tonemap_pass.h"
 #include "scene/camera.h"
 #include "scene/light.h"
@@ -66,29 +67,23 @@ class App
     void updateFrameData(Frame& frame);
     void recordCommandBuffer(VkCommandBuffer cb, uint32_t imageIndex, Frame& frame, uint32_t frameIndex) const;
 
-    [[nodiscard]] uint32_t hdrTextureIndex() const
+    enum class RendererTexture : uint32_t
     {
-        return static_cast<uint32_t>(scene_.textures().size());
-    }
+        Hdr,
+        ShadowMap,
+        Environment,
+        Normal,
+        Motion,
+        Depth,
+        Ssao,
+        SsaoBlur,
+        SsaoNoise,
+        Count
+    };
 
-    [[nodiscard]] uint32_t shadowMapTextureIndex() const
+    [[nodiscard]] uint32_t textureIndex(RendererTexture slot) const
     {
-        return hdrTextureIndex() + 1;
-    }
-
-    [[nodiscard]] uint32_t environmentTextureIndex() const
-    {
-        return shadowMapTextureIndex() + 1;
-    }
-
-    [[nodiscard]] uint32_t normalTextureIndex() const
-    {
-        return environmentTextureIndex() + 1;
-    }
-
-    [[nodiscard]] uint32_t motionTextureIndex() const
-    {
-        return normalTextureIndex() + 1;
+        return static_cast<uint32_t>(scene_.textures().size()) + static_cast<uint32_t>(slot);
     }
 
     // The viewport images are recreated on resize, so their descriptors are rewritten then too.
@@ -112,6 +107,7 @@ class App
     DrawCommandPass drawCommandPass_;
     ShadowPass shadowPass_;
     DepthPrepass depthPrepass_;
+    SsaoPass ssaoPass_;
     ScenePass scenePass_;
     TonemapPass tonemapPass_;
     FileWatcher shaderWatcher_;
@@ -121,6 +117,7 @@ class App
     Camera camera_{glm::vec3{-8.0f, 2.0f, 0.0f}, glm::radians(90.0f), 0.0f};
     DirectionalLight light_;
     ShadowSettings shadowSettings_;
+    SsaoSettings ssaoSettings_;
     TonemapSettings tonemapSettings_;
     CullingSettings cullingSettings_;
     std::array<glm::vec4, 6> cameraCullingPlanes_{};

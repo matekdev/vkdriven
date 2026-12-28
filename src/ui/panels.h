@@ -15,6 +15,7 @@ class ViewportTarget;
 struct CullingSettings;
 struct DirectionalLight;
 struct ShadowSettings;
+struct SsaoSettings;
 struct TonemapSettings;
 struct VisibleDrawCounts;
 struct GpuTiming;
@@ -34,5 +35,6 @@ void drawStatsPanel(const Scene& scene, const ViewportTarget& viewport, const Ca
                     const VisibleDrawCounts& visibleDrawCounts);
 void drawLightPanel(DirectionalLight& light);
 void drawShadowPanel(ShadowSettings& settings);
+void drawSsaoPanel(SsaoSettings& settings);
 void drawTonemapPanel(TonemapSettings& settings);
 void drawCullingPanel(CullingSettings& settings);

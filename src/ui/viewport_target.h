@@ -9,8 +9,7 @@
 
 class Allocator;
 
-// Offscreen images the scene renders into (color, depth, HDR, and the prepass normals and motion vectors).
-// The color image is shown in the ImGui "Viewport" window.
+// Offscreen viewport images. The color image is shown in the ImGui "Viewport" window.
 // The color image is registered with the ImGui Vulkan backend, so this must be destroyed before it.
 class ViewportTarget
 {
@@ -22,6 +21,7 @@ class ViewportTarget
     static constexpr VkFormat hdrFormat = VK_FORMAT_R16G16B16A16_SFLOAT;
     static constexpr VkFormat normalFormat = VK_FORMAT_R16G16B16A16_SFLOAT;
     static constexpr VkFormat motionFormat = VK_FORMAT_R16G16_SFLOAT;
+    static constexpr VkFormat ssaoFormat = VK_FORMAT_R8_UNORM;
 
     ViewportTarget(const Allocator& allocator, VkFormat depthFormat, VkExtent2D extent);
     ~ViewportTarget();
@@ -67,12 +67,28 @@ class ViewportTarget
         return motion_;
     }
 
-    // For sampling one of this target's color images (hdr, normal or motion) through the bindless set.
+    [[nodiscard]] const Image& ssao() const
+    {
+        return ssao_;
+    }
+
+    [[nodiscard]] const Image& ssaoBlur() const
+    {
+        return ssaoBlur_;
+    }
+
     [[nodiscard]] VkDescriptorImageInfo descriptorInfo(const Image& image) const
     {
         return {.sampler = sampler_.get(),
                 .imageView = image.view(),
                 .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+    }
+
+    [[nodiscard]] VkDescriptorImageInfo depthDescriptorInfo() const
+    {
+        return {.sampler = nearestSampler_.get(),
+                .imageView = depth_.view(),
+                .imageLayout = VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL};
     }
 
     [[nodiscard]] ImTextureID texture() const;
@@ -89,7 +105,10 @@ class ViewportTarget
     Image hdr_;
     Image normal_;
     Image motion_;
+    Image ssao_;
+    Image ssaoBlur_;
     DeviceHandle<VkSampler> sampler_;
+    DeviceHandle<VkSampler> nearestSampler_;
     DeviceHandle<VkImageView> displayView_;
     VkDescriptorSet texture_{VK_NULL_HANDLE};
 };

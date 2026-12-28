@@ -110,6 +110,11 @@ void ViewportTarget::create(VkExtent2D extent)
     motionCI.format = motionFormat;
     motion_ = Image{allocator_, motionCI, VK_IMAGE_ASPECT_COLOR_BIT, VMA_ALLOCATION_CREATE_DEDICATED_MEMORY_BIT};
 
+    VkImageCreateInfo ssaoCI = hdrCI;
+    ssaoCI.format = ssaoFormat;
+    ssao_ = Image{allocator_, ssaoCI, VK_IMAGE_ASPECT_COLOR_BIT, VMA_ALLOCATION_CREATE_DEDICATED_MEMORY_BIT};
+    ssaoBlur_ = Image{allocator_, ssaoCI, VK_IMAGE_ASPECT_COLOR_BIT, VMA_ALLOCATION_CREATE_DEDICATED_MEMORY_BIT};
+
     VkSamplerCreateInfo samplerCI{.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO,
                                   .magFilter = VK_FILTER_LINEAR,
                                   .minFilter = VK_FILTER_LINEAR,
@@ -119,6 +124,13 @@ void ViewportTarget::create(VkExtent2D extent)
     VkSampler sampler{VK_NULL_HANDLE};
     chk(vkCreateSampler(allocatorInfo.device, &samplerCI, nullptr, &sampler));
     sampler_ = DeviceHandle<VkSampler>{allocatorInfo.device, sampler};
+
+    VkSamplerCreateInfo nearestSamplerCI = samplerCI;
+    nearestSamplerCI.magFilter = VK_FILTER_NEAREST;
+    nearestSamplerCI.minFilter = VK_FILTER_NEAREST;
+    VkSampler nearestSampler{VK_NULL_HANDLE};
+    chk(vkCreateSampler(allocatorInfo.device, &nearestSamplerCI, nullptr, &nearestSampler));
+    nearestSampler_ = DeviceHandle<VkSampler>{allocatorInfo.device, nearestSampler};
 
     texture_ = ImGui_ImplVulkan_AddTexture(displayView_.get(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 }
@@ -135,5 +147,8 @@ void ViewportTarget::destroy()
     hdr_.reset();
     normal_.reset();
     motion_.reset();
+    ssao_.reset();
+    ssaoBlur_.reset();
     sampler_.reset();
+    nearestSampler_.reset();
 }

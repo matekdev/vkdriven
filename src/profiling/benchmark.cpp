@@ -147,8 +147,7 @@ void Benchmark::summarizeView()
 void Benchmark::writeResults()
 {
     const std::string commit = gitCommit();
-    const auto now = std::chrono::zoned_time{std::chrono::current_zone(),
-                                             std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now())};
+    const auto now = std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());
 
     std::filesystem::create_directories("benchmarks");
     const std::filesystem::path resultPath =

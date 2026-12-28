@@ -19,6 +19,10 @@ class BindlessTextures
 
     void write(std::span<const Texture> textures, uint32_t firstIndex = 0) const;
     void write(std::span<const VkDescriptorImageInfo> imageInfos, uint32_t firstIndex = 0) const;
+    void write(const VkDescriptorImageInfo& imageInfo, uint32_t index) const
+    {
+        write(std::span{&imageInfo, 1}, index);
+    }
 
     [[nodiscard]] VkDescriptorSetLayout layout() const
     {

@@ -14,8 +14,7 @@ class PipelineCache;
 class ShaderCompiler;
 class ViewportTarget;
 
-// Draws the opaque scene into the viewport's depth image, plus view-space normals and motion vectors.
-// Leaves depth as an attachment for the scene pass, and the normal and motion images ready to be sampled.
+// Draws the opaque scene into the viewport's depth, normal and motion images and leaves them ready to read.
 // Throws std::runtime_error from the constructor if the shader fails to compile.
 class DepthPrepass
 {
