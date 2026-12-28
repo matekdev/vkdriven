@@ -33,7 +33,7 @@ App::App(RunMode mode)
       frames_{device_, allocator_, commandPool_, sizeof(FrameData)},
       scene_{orThrow(Scene::loadGltf(device_, allocator_, commandPool_, scenePath))},
       environment_{orThrow(Texture::loadHdr(device_, allocator_, commandPool_, environmentPath))},
-      bindlessTextures_{device_, static_cast<uint32_t>(scene_.textures().size()) + 9},
+      bindlessTextures_{device_, textureIndex(RendererTexture::Count)},
       pipelineCache_{device_, pipelineCachePath}, shaderDirectory_{VKDRIVEN_SHADER_DIR},
       drawCommandPass_{device_, allocator_, shaderCompiler_, pipelineCache_,
                        shaderDirectory_ / "draw_commands.slang", scene_},
@@ -54,15 +54,9 @@ App::App(RunMode mode)
 {
     bindlessTextures_.write(scene_.textures());
     writeViewportDescriptors();
-
-    const VkDescriptorImageInfo shadowMapInfo = shadowPass_.descriptorInfo();
-    bindlessTextures_.write(std::span{&shadowMapInfo, 1}, shadowMapTextureIndex());
-
-    const VkDescriptorImageInfo environmentInfo = environment_.descriptorInfo();
-    bindlessTextures_.write(std::span{&environmentInfo, 1}, environmentTextureIndex());
-
-    const VkDescriptorImageInfo ssaoNoiseInfo = ssaoPass_.noiseDescriptorInfo();
-    bindlessTextures_.write(std::span{&ssaoNoiseInfo, 1}, ssaoNoiseTextureIndex());
+    bindlessTextures_.write(shadowPass_.descriptorInfo(), textureIndex(RendererTexture::ShadowMap));
+    bindlessTextures_.write(environment_.descriptorInfo(), textureIndex(RendererTexture::Environment));
+    bindlessTextures_.write(ssaoPass_.noiseDescriptorInfo(), textureIndex(RendererTexture::SsaoNoise));
 
     std::println("Loaded {}: {} meshes, {} primitives, {} vertices, {} indices, {} draws, {} transforms, {} textures",
                  scenePath, scene_.meshes().size(), scene_.primitives().size(), scene_.vertexCount(),
@@ -262,33 +256,27 @@ void App::updateFrameData(Frame& frame)
                               .lightViewProjections = cascades.viewProjections,
                               .cascadeSplitDepths = cascades.splitDepths,
                               .cascadeTexelSizes = cascades.texelSizes,
-                              .shadowMapTextureIndex = shadowMapTextureIndex(),
+                              .shadowMapTextureIndex = textureIndex(RendererTexture::ShadowMap),
                               .normalOffset = shadowSettings_.normalOffset,
                               .showCascades = shadowSettings_.showCascades ? 1u : 0u,
-                              .environmentTextureIndex = environmentTextureIndex(),
+                              .environmentTextureIndex = textureIndex(RendererTexture::Environment),
                               // On the first frame there's no history, so nothing has moved.
                               .previousViewProjection = previousViewProjection_.value_or(viewProjection),
                               .cameraFrustumPlanes = cameraCullingPlanes_,
                               .cascadeFrustumPlanes = cascadeCullingPlanes_,
-                              .ssaoTextureIndex = ssaoBlurTextureIndex()};
+                              .ssaoTextureIndex = textureIndex(RendererTexture::SsaoBlur)};
     frame.shaderData.write(std::span{&frameData, 1});
     previousViewProjection_ = viewProjection;
 }
 
 void App::writeViewportDescriptors()
 {
-    const auto infos = std::to_array({viewport_.descriptorInfo(viewport_.hdr()),
-                                      viewport_.descriptorInfo(viewport_.normal()),
-                                      viewport_.descriptorInfo(viewport_.motion()),
-                                      viewport_.depthDescriptorInfo(),
-                                      viewport_.descriptorInfo(viewport_.ssao()),
-                                      viewport_.descriptorInfo(viewport_.ssaoBlur())});
-    bindlessTextures_.write(std::span{&infos[0], 1}, hdrTextureIndex());
-    bindlessTextures_.write(std::span{&infos[1], 1}, normalTextureIndex());
-    bindlessTextures_.write(std::span{&infos[2], 1}, motionTextureIndex());
-    bindlessTextures_.write(std::span{&infos[3], 1}, depthTextureIndex());
-    bindlessTextures_.write(std::span{&infos[4], 1}, ssaoTextureIndex());
-    bindlessTextures_.write(std::span{&infos[5], 1}, ssaoBlurTextureIndex());
+    bindlessTextures_.write(viewport_.descriptorInfo(viewport_.hdr()), textureIndex(RendererTexture::Hdr));
+    bindlessTextures_.write(viewport_.descriptorInfo(viewport_.normal()), textureIndex(RendererTexture::Normal));
+    bindlessTextures_.write(viewport_.descriptorInfo(viewport_.motion()), textureIndex(RendererTexture::Motion));
+    bindlessTextures_.write(viewport_.depthDescriptorInfo(), textureIndex(RendererTexture::Depth));
+    bindlessTextures_.write(viewport_.descriptorInfo(viewport_.ssao()), textureIndex(RendererTexture::Ssao));
+    bindlessTextures_.write(viewport_.descriptorInfo(viewport_.ssaoBlur()), textureIndex(RendererTexture::SsaoBlur));
 }
 
 void App::recordCommandBuffer(VkCommandBuffer cb, uint32_t imageIndex, Frame& frame, uint32_t frameIndex) const
@@ -319,10 +307,10 @@ void App::recordCommandBuffer(VkCommandBuffer cb, uint32_t imageIndex, Frame& fr
 
     const uint32_t ssaoScope = timer.begin(cb, "SSAO");
     ssaoPass_.record(cb, viewport_,
-                     {.depth = depthTextureIndex(),
-                      .normal = normalTextureIndex(),
-                      .noise = ssaoNoiseTextureIndex(),
-                      .ssao = ssaoTextureIndex()},
+                     {.depth = textureIndex(RendererTexture::Depth),
+                      .normal = textureIndex(RendererTexture::Normal),
+                      .noise = textureIndex(RendererTexture::SsaoNoise),
+                      .ssao = textureIndex(RendererTexture::Ssao)},
                      frame.shaderData.deviceAddress(), ssaoSettings_);
     timer.end(cb, ssaoScope);
 
@@ -332,11 +320,11 @@ void App::recordCommandBuffer(VkCommandBuffer cb, uint32_t imageIndex, Frame& fr
 
     const uint32_t tonemapScope = timer.begin(cb, "Tonemap");
     tonemapPass_.record(cb, viewport_,
-                        {.hdr = hdrTextureIndex(),
-                         .normal = normalTextureIndex(),
-                         .motion = motionTextureIndex(),
-                         .ssao = ssaoBlurTextureIndex(),
-                         .ssaoRaw = ssaoTextureIndex()},
+                        {.hdr = textureIndex(RendererTexture::Hdr),
+                         .normal = textureIndex(RendererTexture::Normal),
+                         .motion = textureIndex(RendererTexture::Motion),
+                         .ssao = textureIndex(RendererTexture::SsaoBlur),
+                         .ssaoRaw = textureIndex(RendererTexture::Ssao)},
                         tonemapSettings_);
     timer.end(cb, tonemapScope);
 

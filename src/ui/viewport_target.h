@@ -9,8 +9,7 @@
 
 class Allocator;
 
-// Offscreen images the scene renders into (color, depth, HDR, and the prepass normals and motion vectors).
-// The color image is shown in the ImGui "Viewport" window.
+// Offscreen viewport images. The color image is shown in the ImGui "Viewport" window.
 // The color image is registered with the ImGui Vulkan backend, so this must be destroyed before it.
 class ViewportTarget
 {
@@ -78,7 +77,6 @@ class ViewportTarget
         return ssaoBlur_;
     }
 
-    // For sampling one of this target's color images (hdr, normal or motion) through the bindless set.
     [[nodiscard]] VkDescriptorImageInfo descriptorInfo(const Image& image) const
     {
         return {.sampler = sampler_.get(),

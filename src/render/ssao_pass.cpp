@@ -160,6 +160,41 @@ void transitionToShaderRead(VkCommandBuffer cb, const Image& image)
                          .subresourceRange = subresourceRange(VK_IMAGE_ASPECT_COLOR_BIT)});
 }
 
+template <typename Constants>
+void recordFullscreenPass(VkCommandBuffer cb, const Image& targetImage, VkExtent2D extent,
+                          const ShaderPipeline& pipeline, VkDescriptorSet textureSet, bool enabled,
+                          const Constants& constants)
+{
+    transitionToColorAttachment(cb, targetImage);
+
+    VkRenderingAttachmentInfo colorAttachmentInfo{
+        .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
+        .imageView = targetImage.view(),
+        .imageLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
+        .loadOp = enabled ? VK_ATTACHMENT_LOAD_OP_DONT_CARE : VK_ATTACHMENT_LOAD_OP_CLEAR,
+        .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
+        .clearValue{.color{1.0f, 1.0f, 1.0f, 1.0f}}};
+    VkRenderingInfo renderingInfo{.sType = VK_STRUCTURE_TYPE_RENDERING_INFO,
+                                  .renderArea{.extent = extent},
+                                  .layerCount = 1,
+                                  .colorAttachmentCount = 1,
+                                  .pColorAttachments = &colorAttachmentInfo};
+    vkCmdBeginRendering(cb, &renderingInfo);
+
+    if (enabled)
+    {
+        constexpr VkShaderStageFlags pushStages = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
+        setViewportAndScissor(cb, extent);
+        vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.handle());
+        vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.layout(), 0, 1, &textureSet, 0, nullptr);
+        vkCmdPushConstants(cb, pipeline.layout(), pushStages, 0, sizeof(Constants), &constants);
+        vkCmdDraw(cb, 3, 1, 0, 0);
+    }
+
+    vkCmdEndRendering(cb);
+    transitionToShaderRead(cb, targetImage);
+}
+
 } // namespace
 
 SsaoPass::SsaoPass(const Device& device, const Allocator& allocator, const CommandPool& commandPool,
@@ -194,80 +229,23 @@ void SsaoPass::record(VkCommandBuffer cb, const ViewportTarget& target, const Ss
 {
     const VkExtent2D extent = target.extent();
     const VkDescriptorSet textureSet = textures_.set();
-    constexpr VkShaderStageFlags pushStages = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
 
-    transitionToColorAttachment(cb, target.ssao());
-    {
-        VkRenderingAttachmentInfo colorAttachmentInfo{
-            .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
-            .imageView = target.ssao().view(),
-            .imageLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
-            .loadOp = settings.enabled ? VK_ATTACHMENT_LOAD_OP_DONT_CARE : VK_ATTACHMENT_LOAD_OP_CLEAR,
-            .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
-            .clearValue{.color{1.0f, 1.0f, 1.0f, 1.0f}}};
-        VkRenderingInfo renderingInfo{.sType = VK_STRUCTURE_TYPE_RENDERING_INFO,
-                                      .renderArea{.extent = extent},
-                                      .layerCount = 1,
-                                      .colorAttachmentCount = 1,
-                                      .pColorAttachments = &colorAttachmentInfo};
-        vkCmdBeginRendering(cb, &renderingInfo);
+    const SsaoConstants ssaoConstants{.frame = frameData,
+                                      .kernel = kernelBuffer_.deviceAddress(),
+                                      .depthTextureIndex = textureIndices.depth,
+                                      .normalTextureIndex = textureIndices.normal,
+                                      .noiseTextureIndex = textureIndices.noise,
+                                      .radius = settings.radius,
+                                      .bias = settings.bias,
+                                      .sampleCount = std::clamp(settings.sampleCount, 1u, maxSampleCount),
+                                      .power = settings.power,
+                                      .rangeCheck = settings.rangeCheck ? 1u : 0u,
+                                      .useNoise = settings.useNoise ? 1u : 0u};
+    recordFullscreenPass(cb, target.ssao(), extent, pipeline_, textureSet, settings.enabled, ssaoConstants);
 
-        if (settings.enabled)
-        {
-            setViewportAndScissor(cb, extent);
-            vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline_.handle());
-            vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline_.layout(), 0, 1, &textureSet, 0,
-                                    nullptr);
-
-            const SsaoConstants constants{.frame = frameData,
-                                          .kernel = kernelBuffer_.deviceAddress(),
+    const SsaoBlurConstants blurConstants{.frame = frameData,
+                                          .ssaoTextureIndex = textureIndices.ssao,
                                           .depthTextureIndex = textureIndices.depth,
-                                          .normalTextureIndex = textureIndices.normal,
-                                          .noiseTextureIndex = textureIndices.noise,
-                                          .radius = settings.radius,
-                                          .bias = settings.bias,
-                                          .sampleCount = std::clamp(settings.sampleCount, 1u, maxSampleCount),
-                                          .power = settings.power,
-                                          .rangeCheck = settings.rangeCheck ? 1u : 0u,
-                                          .useNoise = settings.useNoise ? 1u : 0u};
-            vkCmdPushConstants(cb, pipeline_.layout(), pushStages, 0, sizeof(SsaoConstants), &constants);
-            vkCmdDraw(cb, 3, 1, 0, 0);
-        }
-
-        vkCmdEndRendering(cb);
-    }
-    transitionToShaderRead(cb, target.ssao());
-
-    transitionToColorAttachment(cb, target.ssaoBlur());
-    {
-        VkRenderingAttachmentInfo colorAttachmentInfo{
-            .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
-            .imageView = target.ssaoBlur().view(),
-            .imageLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
-            .loadOp = settings.enabled ? VK_ATTACHMENT_LOAD_OP_DONT_CARE : VK_ATTACHMENT_LOAD_OP_CLEAR,
-            .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
-            .clearValue{.color{1.0f, 1.0f, 1.0f, 1.0f}}};
-        VkRenderingInfo renderingInfo{.sType = VK_STRUCTURE_TYPE_RENDERING_INFO,
-                                      .renderArea{.extent = extent},
-                                      .layerCount = 1,
-                                      .colorAttachmentCount = 1,
-                                      .pColorAttachments = &colorAttachmentInfo};
-        vkCmdBeginRendering(cb, &renderingInfo);
-
-        if (settings.enabled)
-        {
-            setViewportAndScissor(cb, extent);
-            vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, blurPipeline_.handle());
-            vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, blurPipeline_.layout(), 0, 1, &textureSet, 0,
-                                    nullptr);
-
-            const SsaoBlurConstants constants{.ssaoTextureIndex = textureIndices.ssao,
-                                              .blur = settings.blur ? 1u : 0u};
-            vkCmdPushConstants(cb, blurPipeline_.layout(), pushStages, 0, sizeof(SsaoBlurConstants), &constants);
-            vkCmdDraw(cb, 3, 1, 0, 0);
-        }
-
-        vkCmdEndRendering(cb);
-    }
-    transitionToShaderRead(cb, target.ssaoBlur());
+                                          .blur = settings.blur ? 1u : 0u};
+    recordFullscreenPass(cb, target.ssaoBlur(), extent, blurPipeline_, textureSet, settings.enabled, blurConstants);
 }

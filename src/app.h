@@ -67,49 +67,23 @@ class App
     void updateFrameData(Frame& frame);
     void recordCommandBuffer(VkCommandBuffer cb, uint32_t imageIndex, Frame& frame, uint32_t frameIndex) const;
 
-    [[nodiscard]] uint32_t hdrTextureIndex() const
+    enum class RendererTexture : uint32_t
     {
-        return static_cast<uint32_t>(scene_.textures().size());
-    }
+        Hdr,
+        ShadowMap,
+        Environment,
+        Normal,
+        Motion,
+        Depth,
+        Ssao,
+        SsaoBlur,
+        SsaoNoise,
+        Count
+    };
 
-    [[nodiscard]] uint32_t shadowMapTextureIndex() const
+    [[nodiscard]] uint32_t textureIndex(RendererTexture slot) const
     {
-        return hdrTextureIndex() + 1;
-    }
-
-    [[nodiscard]] uint32_t environmentTextureIndex() const
-    {
-        return shadowMapTextureIndex() + 1;
-    }
-
-    [[nodiscard]] uint32_t normalTextureIndex() const
-    {
-        return environmentTextureIndex() + 1;
-    }
-
-    [[nodiscard]] uint32_t motionTextureIndex() const
-    {
-        return normalTextureIndex() + 1;
-    }
-
-    [[nodiscard]] uint32_t depthTextureIndex() const
-    {
-        return motionTextureIndex() + 1;
-    }
-
-    [[nodiscard]] uint32_t ssaoTextureIndex() const
-    {
-        return depthTextureIndex() + 1;
-    }
-
-    [[nodiscard]] uint32_t ssaoBlurTextureIndex() const
-    {
-        return ssaoTextureIndex() + 1;
-    }
-
-    [[nodiscard]] uint32_t ssaoNoiseTextureIndex() const
-    {
-        return ssaoBlurTextureIndex() + 1;
+        return static_cast<uint32_t>(scene_.textures().size()) + static_cast<uint32_t>(slot);
     }
 
     // The viewport images are recreated on resize, so their descriptors are rewritten then too.

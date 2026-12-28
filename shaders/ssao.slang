@@ -64,6 +64,8 @@ float main(VSOutput input)
     float3 tangent = baseTangent * rotation.x + baseBitangent * rotation.y;
     float3 bitangent = -baseTangent * rotation.y + baseBitangent * rotation.x;
 
+    float effectiveBias = constants.bias * max(1.0, -viewPos.z * 0.2);
+
     float occlusion = 0.0;
     for (uint i = 0; i < constants.sampleCount; i++)
     {
@@ -83,7 +85,7 @@ float main(VSOutput input)
         float3 occluderPos = ViewPosition(sampleUv, sampleRawDepth);
         float surfaceDepth = -occluderPos.z;
         float sampleDepth = -samplePos.z;
-        if (surfaceDepth < sampleDepth - constants.bias)
+        if (surfaceDepth < sampleDepth - effectiveBias)
         {
             float rangeWeight = constants.rangeCheck != 0
                 ? smoothstep(0.0, 1.0, constants.radius / max(abs(viewPos.z - occluderPos.z), 0.0001))

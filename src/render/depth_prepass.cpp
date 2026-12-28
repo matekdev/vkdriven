@@ -31,8 +31,7 @@ void DepthPrepass::record(VkCommandBuffer cb, const ViewportTarget& target, cons
 {
     const VkExtent2D extent = target.extent();
 
-    // The previous frame may still be reading these: the tonemap pass samples normals and motion for its debug
-    // views, and the scene pass depth-tests against depth. Wait for those before clearing them.
+    // Wait for the previous frame's reads before clearing.
     const auto colorTargetBarrier = [](const Image& image) -> VkImageMemoryBarrier2
     {
         return {.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,

@@ -1,6 +1,10 @@
+import scene_data;
+
 struct SsaoBlurConstants
 {
+    FrameData* frame;
     uint ssaoTextureIndex;
+    uint depthTextureIndex;
     uint blur;
 };
 
@@ -22,6 +26,12 @@ VSOutput main(uint vertexID : SV_VulkanVertexID)
     return output;
 }
 
+float LinearDepth(float rawDepth)
+{
+    float4 view = mul(constants.frame->inverseProjection, float4(0.0, 0.0, rawDepth, 1.0));
+    return -view.z / view.w;
+}
+
 [shader("fragment")]
 float main(VSOutput input)
 {
@@ -29,15 +39,37 @@ float main(VSOutput input)
     if (constants.blur == 0)
         return ssaoTexture.Sample(input.UV).r;
 
+    Sampler2D depthTexture = textures[constants.depthTextureIndex];
+    float centerRawDepth = depthTexture.Sample(input.UV).r;
+    if (centerRawDepth == 0.0)
+        return 1.0;
+
+    float centerDepth = LinearDepth(centerRawDepth);
+    float depthSigma = 0.05 + centerDepth * 0.02;
+    float invTwoSigmaSq = 1.0 / (2.0 * depthSigma * depthSigma);
+
     float2 size;
     ssaoTexture.GetDimensions(size.x, size.y);
     float2 texelSize = 1.0 / size;
 
     float sum = 0.0;
-    for (int y = -2; y < 2; y++)
+    float totalWeight = 0.0;
+    for (int y = -2; y <= 2; y++)
     {
-        for (int x = -2; x < 2; x++)
-            sum += ssaoTexture.Sample(input.UV + float2(x, y) * texelSize).r;
+        float wy = abs(y) == 2 ? 0.5 : 1.0;
+        for (int x = -2; x <= 2; x++)
+        {
+            float wx = abs(x) == 2 ? 0.5 : 1.0;
+            float2 sampleUv = input.UV + float2(x, y) * texelSize;
+            float sampleRawDepth = depthTexture.Sample(sampleUv).r;
+            if (sampleRawDepth == 0.0)
+                continue;
+
+            float depthDelta = LinearDepth(sampleRawDepth) - centerDepth;
+            float weight = wx * wy * exp(-(depthDelta * depthDelta) * invTwoSigmaSq);
+            sum += ssaoTexture.Sample(sampleUv).r * weight;
+            totalWeight += weight;
+        }
     }
-    return sum / 16.0;
+    return sum / max(totalWeight, 0.0001);
 }

@@ -38,7 +38,7 @@ VSOutput main(VSInput input, uint drawIndex: SV_StartInstanceLocation)
 // Alpha-masked surfaces cut the same holes here as in the scene pass, or the EQUAL test there would fail
 // on the leaves and the holes would hide whatever is behind them.
 [shader("fragment")]
-PSOutput main(VSOutput input)
+PSOutput main(VSOutput input, bool isFrontFace : SV_IsFrontFace)
 {
     Draw draw = constants.draws[input.DrawIndex];
     Material material = constants.materials[draw.materialIndex];
@@ -50,8 +50,12 @@ PSOutput main(VSOutput input)
     float2 currentNdc = input.CurrentClip.xy / input.CurrentClip.w;
     float2 previousNdc = input.PreviousClip.xy / input.PreviousClip.w;
 
+    float3 viewNormal = normalize(input.ViewNormal);
+    if (!isFrontFace)
+        viewNormal = -viewNormal;
+
     PSOutput output;
-    output.Normal = float4(normalize(input.ViewNormal), 0.0);
+    output.Normal = float4(viewNormal, 0.0);
     // In UV units: where this pixel was last frame is uv - motion.
     output.Motion = (currentNdc - previousNdc) * 0.5;
     return output;

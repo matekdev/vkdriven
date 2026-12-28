@@ -61,8 +61,7 @@ struct TonemapConstants
     float motionScale;
 };
 
-// Tonemaps the viewport's HDR image into its color image, then leaves the color image ready to be sampled.
-// The debug views show the depth prepass's normals or motion vectors instead.
+// Tonemaps the viewport's HDR image (or a debug view) into its color image, leaving it ready to be sampled.
 // Throws std::runtime_error from the constructor if the shader fails to compile.
 class TonemapPass
 {

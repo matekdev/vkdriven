@@ -55,7 +55,9 @@ struct SsaoConstants
 
 struct SsaoBlurConstants
 {
+    VkDeviceAddress frame;
     uint32_t ssaoTextureIndex;
+    uint32_t depthTextureIndex;
     uint32_t blur;
 };
 
@@ -66,8 +68,8 @@ class SsaoPass
     static constexpr uint32_t noiseSize = 4;
 
     SsaoPass(const Device& device, const Allocator& allocator, const CommandPool& commandPool,
-             const ShaderCompiler& shaderCompiler, const PipelineCache& pipelineCache,
-             const BindlessTextures& textures, std::filesystem::path shaderPath, std::filesystem::path blurShaderPath);
+             const ShaderCompiler& shaderCompiler, const PipelineCache& pipelineCache, const BindlessTextures& textures,
+             std::filesystem::path shaderPath, std::filesystem::path blurShaderPath);
 
     [[nodiscard]] VkDescriptorImageInfo noiseDescriptorInfo() const
     {
