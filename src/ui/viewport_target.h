@@ -47,6 +47,18 @@ class ViewportTarget
         return color_;
     }
 
+    // The color image through displayFormat, for passes that write already sRGB-encoded colors.
+    [[nodiscard]] VkImageView displayView() const
+    {
+        return displayView_.get();
+    }
+
+    // Where the tonemap pass writes when FXAA runs after it.
+    [[nodiscard]] const Image& tonemapped() const
+    {
+        return tonemapped_;
+    }
+
     [[nodiscard]] const Image& depth() const
     {
         return depth_;
@@ -91,6 +103,14 @@ class ViewportTarget
                 .imageLayout = VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL};
     }
 
+    // Samples the tonemapped image through displayFormat, so its colors stay sRGB-encoded.
+    [[nodiscard]] VkDescriptorImageInfo tonemappedDescriptorInfo() const
+    {
+        return {.sampler = sampler_.get(),
+                .imageView = tonemappedDisplayView_.get(),
+                .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+    }
+
     [[nodiscard]] ImTextureID texture() const;
 
   private:
@@ -101,6 +121,7 @@ class ViewportTarget
     VkFormat depthFormat_;
     VkExtent2D extent_{};
     Image color_;
+    Image tonemapped_;
     Image depth_;
     Image hdr_;
     Image normal_;
@@ -110,5 +131,6 @@ class ViewportTarget
     DeviceHandle<VkSampler> sampler_;
     DeviceHandle<VkSampler> nearestSampler_;
     DeviceHandle<VkImageView> displayView_;
+    DeviceHandle<VkImageView> tonemappedDisplayView_;
     VkDescriptorSet texture_{VK_NULL_HANDLE};
 };

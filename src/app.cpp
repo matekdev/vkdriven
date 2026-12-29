@@ -47,6 +47,7 @@ App::App(RunMode mode)
       scenePass_{device_, shaderCompiler_, pipelineCache_, bindlessTextures_, shaderDirectory_ / "scene.slang",
                  shaderDirectory_ / "skybox.slang"},
       tonemapPass_{device_, shaderCompiler_, pipelineCache_, bindlessTextures_, shaderDirectory_ / "tonemap.slang"},
+      fxaaPass_{device_, shaderCompiler_, pipelineCache_, bindlessTextures_, shaderDirectory_ / "fxaa.slang"},
       shaderWatcher_{shaderDirectory_},
       imgui_{window_, instance_, device_, pipelineCache_.handle(), FrameResources::maxFramesInFlight,
              swapchain_.format()},
@@ -97,6 +98,7 @@ void App::run()
             ssaoPass_.reloadShaders();
             scenePass_.reloadShaders();
             tonemapPass_.reloadShaders();
+            fxaaPass_.reloadShaders();
         }
 
         if (updateSwapchain_)
@@ -161,6 +163,7 @@ void App::drawUi()
     drawShadowPanel(shadowSettings_);
     drawSsaoPanel(ssaoSettings_);
     drawTonemapPanel(tonemapSettings_);
+    drawFxaaPanel(fxaaSettings_);
     drawCullingPanel(cullingSettings_);
 }
 
@@ -277,6 +280,7 @@ void App::writeViewportDescriptors()
     bindlessTextures_.write(viewport_.depthDescriptorInfo(), textureIndex(RendererTexture::Depth));
     bindlessTextures_.write(viewport_.descriptorInfo(viewport_.ssao()), textureIndex(RendererTexture::Ssao));
     bindlessTextures_.write(viewport_.descriptorInfo(viewport_.ssaoBlur()), textureIndex(RendererTexture::SsaoBlur));
+    bindlessTextures_.write(viewport_.tonemappedDescriptorInfo(), textureIndex(RendererTexture::Tonemapped));
 }
 
 void App::recordCommandBuffer(VkCommandBuffer cb, uint32_t imageIndex, Frame& frame, uint32_t frameIndex) const
@@ -318,8 +322,11 @@ void App::recordCommandBuffer(VkCommandBuffer cb, uint32_t imageIndex, Frame& fr
     scenePass_.record(cb, viewport_, scene_, cameraCommands, frame.shaderData.deviceAddress());
     timer.end(cb, sceneScope);
 
+    // Debug views show raw data, so FXAA would only distort them.
+    const bool useFxaa = fxaaSettings_.enabled && tonemapSettings_.view == ViewportView::Lit;
+
     const uint32_t tonemapScope = timer.begin(cb, "Tonemap");
-    tonemapPass_.record(cb, viewport_,
+    tonemapPass_.record(cb, useFxaa ? viewport_.tonemapped() : viewport_.color(),
                         {.hdr = textureIndex(RendererTexture::Hdr),
                          .normal = textureIndex(RendererTexture::Normal),
                          .motion = textureIndex(RendererTexture::Motion),
@@ -327,6 +334,13 @@ void App::recordCommandBuffer(VkCommandBuffer cb, uint32_t imageIndex, Frame& fr
                          .ssaoRaw = textureIndex(RendererTexture::Ssao)},
                         tonemapSettings_);
     timer.end(cb, tonemapScope);
+
+    if (useFxaa)
+    {
+        const uint32_t fxaaScope = timer.begin(cb, "FXAA");
+        fxaaPass_.record(cb, viewport_, textureIndex(RendererTexture::Tonemapped), fxaaSettings_);
+        timer.end(cb, fxaaScope);
+    }
 
     const uint32_t imguiScope = timer.begin(cb, "ImGui");
     imgui_.record(cb, swapchain_, imageIndex);

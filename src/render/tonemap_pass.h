@@ -9,9 +9,9 @@
 
 class BindlessTextures;
 class Device;
+class Image;
 class PipelineCache;
 class ShaderCompiler;
-class ViewportTarget;
 
 // Must match the TONEMAPPER_* constants in tonemap.slang.
 enum class Tonemapper : uint32_t
@@ -61,7 +61,7 @@ struct TonemapConstants
     float motionScale;
 };
 
-// Tonemaps the viewport's HDR image (or a debug view) into its color image, leaving it ready to be sampled.
+// Tonemaps the viewport's HDR image (or a debug view) into an output image, leaving it ready to be sampled.
 // Throws std::runtime_error from the constructor if the shader fails to compile.
 class TonemapPass
 {
@@ -75,7 +75,8 @@ class TonemapPass
         pipeline_.reload();
     }
 
-    void record(VkCommandBuffer cb, const ViewportTarget& target, const ViewportTextureIndices& textureIndices,
+    // The output must be in ViewportTarget::colorFormat.
+    void record(VkCommandBuffer cb, const Image& output, const ViewportTextureIndices& textureIndices,
                 const TonemapSettings& settings) const;
 
   private:

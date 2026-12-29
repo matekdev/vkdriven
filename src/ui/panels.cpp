@@ -4,6 +4,7 @@
 
 #include "profiling/benchmark.h"
 #include "render/draw_command_pass.h"
+#include "render/fxaa_pass.h"
 #include "render/shadow_pass.h"
 #include "render/ssao_pass.h"
 #include "render/tonemap_pass.h"
@@ -129,6 +130,14 @@ void drawTonemapPanel(TonemapSettings& settings)
         settings.view = static_cast<ViewportView>(view);
     if (settings.view == ViewportView::MotionVectors)
         ImGui::SliderFloat("Motion scale", &settings.motionScale, 1.0f, 500.0f, "%.0f", ImGuiSliderFlags_Logarithmic);
+    ImGui::End();
+}
+
+void drawFxaaPanel(FxaaSettings& settings)
+{
+    ImGui::Begin(ICON_FA_WAND_MAGIC_SPARKLES " FXAA###FXAA");
+    ImGui::Checkbox("Enabled", &settings.enabled);
+    ImGui::SliderFloat("Subpixel strength", &settings.subpixelStrength, 0.0f, 1.0f, "%.2f");
     ImGui::End();
 }
 

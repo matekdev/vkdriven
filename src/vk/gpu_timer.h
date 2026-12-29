@@ -22,7 +22,7 @@ struct GpuTiming
 class GpuTimer
 {
   public:
-    static constexpr uint32_t maxScopes = 8;
+    static constexpr uint32_t maxScopes = 16;
 
     GpuTimer() = default;
     explicit GpuTimer(const Device& device);

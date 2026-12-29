@@ -9,6 +9,7 @@
 #include "profiling/benchmark.h"
 #include "render/depth_prepass.h"
 #include "render/draw_command_pass.h"
+#include "render/fxaa_pass.h"
 #include "render/scene_pass.h"
 #include "render/shadow_pass.h"
 #include "render/ssao_pass.h"
@@ -78,6 +79,7 @@ class App
         Ssao,
         SsaoBlur,
         SsaoNoise,
+        Tonemapped,
         Count
     };
 
@@ -110,6 +112,7 @@ class App
     SsaoPass ssaoPass_;
     ScenePass scenePass_;
     TonemapPass tonemapPass_;
+    FxaaPass fxaaPass_;
     FileWatcher shaderWatcher_;
     ImGuiLayer imgui_;
     ViewportTarget viewport_;
@@ -119,6 +122,7 @@ class App
     ShadowSettings shadowSettings_;
     SsaoSettings ssaoSettings_;
     TonemapSettings tonemapSettings_;
+    FxaaSettings fxaaSettings_;
     CullingSettings cullingSettings_;
     std::array<glm::vec4, 6> cameraCullingPlanes_{};
     std::array<std::array<glm::vec4, 6>, ShadowPass::cascadeCount> cascadeCullingPlanes_{};

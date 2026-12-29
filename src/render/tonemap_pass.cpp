@@ -3,6 +3,7 @@
 #include "ui/viewport_target.h"
 #include "vk/bindless_textures.h"
 #include "vk/commands.h"
+#include "vk/image.h"
 #include "vk/sync.h"
 
 #include <utility>
@@ -20,12 +21,12 @@ TonemapPass::TonemapPass(const Device& device, const ShaderCompiler& shaderCompi
 {
 }
 
-void TonemapPass::record(VkCommandBuffer cb, const ViewportTarget& target, const ViewportTextureIndices& textureIndices,
+void TonemapPass::record(VkCommandBuffer cb, const Image& output, const ViewportTextureIndices& textureIndices,
                          const TonemapSettings& settings) const
 {
-    const VkExtent2D extent = target.extent();
+    const VkExtent2D extent{.width = output.extent().width, .height = output.extent().height};
 
-    // The previous frame's UI pass may still be sampling the color image, so wait for its fragment
+    // The previous frame's FXAA or UI pass may still be sampling the output image, so wait for its fragment
     // shaders before overwriting it. Every pixel gets written, so the old contents are discarded.
     pipelineBarrier(cb, {.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
                          .srcStageMask = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
@@ -34,11 +35,11 @@ void TonemapPass::record(VkCommandBuffer cb, const ViewportTarget& target, const
                          .dstAccessMask = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
                          .oldLayout = VK_IMAGE_LAYOUT_UNDEFINED,
                          .newLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
-                         .image = target.color().handle(),
+                         .image = output.handle(),
                          .subresourceRange = subresourceRange(VK_IMAGE_ASPECT_COLOR_BIT)});
 
     VkRenderingAttachmentInfo colorAttachmentInfo{.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
-                                                  .imageView = target.color().view(),
+                                                  .imageView = output.view(),
                                                   .imageLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
                                                   .loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
                                                   .storeOp = VK_ATTACHMENT_STORE_OP_STORE};
@@ -72,6 +73,6 @@ void TonemapPass::record(VkCommandBuffer cb, const ViewportTarget& target, const
                          .dstAccessMask = VK_ACCESS_2_SHADER_SAMPLED_READ_BIT,
                          .oldLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
                          .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                         .image = target.color().handle(),
+                         .image = output.handle(),
                          .subresourceRange = subresourceRange(VK_IMAGE_ASPECT_COLOR_BIT)});
 }

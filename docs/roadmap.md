@@ -110,7 +110,7 @@ Each effect is a compute or fullscreen pass over the HDR target, depth, and the 
 - [x] **Depth + normal prepass**: draws the opaque scene once, writing depth, view-space normals and **motion vectors** (current vs. previous clip-space position). The main pass then tests depth with `EQUAL` and no writes. This feeds SSAO and TAA without moving to deferred.
 - [x] **SSAO**: hemisphere kernel, rotation noise, blur, computed after the prepass and applied to the ambient term in the main pass (*SSAO*)
 - [ ] **Bloom**: physically based downsample/upsample chain (*Guest Articles → Phys. Based Bloom*)
-- [ ] **FXAA** as the simple post-process AA baseline
+- [x] **FXAA** as the simple post-process AA baseline
 - [ ] **TAA**: sub-pixel jitter (Halton), reprojection with motion vectors, neighborhood clamping of the history, then sharpening. Compare against FXAA.
 - [ ] Exponential distance/height fog, applied from depth
 - [ ] (Optional) **SSR**: screen-space reflections by ray marching the depth buffer

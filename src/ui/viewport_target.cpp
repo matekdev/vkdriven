@@ -61,6 +61,7 @@ void ViewportTarget::create(VkExtent2D extent)
         .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED,
     };
     color_ = Image{allocator_, colorCI, VK_IMAGE_ASPECT_COLOR_BIT, VMA_ALLOCATION_CREATE_DEDICATED_MEMORY_BIT};
+    tonemapped_ = Image{allocator_, colorCI, VK_IMAGE_ASPECT_COLOR_BIT, VMA_ALLOCATION_CREATE_DEDICATED_MEMORY_BIT};
 
     VmaAllocatorInfo allocatorInfo{};
     vmaGetAllocatorInfo(allocator_.handle(), &allocatorInfo);
@@ -73,6 +74,12 @@ void ViewportTarget::create(VkExtent2D extent)
     VkImageView displayView{VK_NULL_HANDLE};
     chk(vkCreateImageView(allocatorInfo.device, &displayViewCI, nullptr, &displayView));
     displayView_ = DeviceHandle<VkImageView>{allocatorInfo.device, displayView};
+
+    VkImageViewCreateInfo tonemappedDisplayViewCI = displayViewCI;
+    tonemappedDisplayViewCI.image = tonemapped_.handle();
+    VkImageView tonemappedDisplayView{VK_NULL_HANDLE};
+    chk(vkCreateImageView(allocatorInfo.device, &tonemappedDisplayViewCI, nullptr, &tonemappedDisplayView));
+    tonemappedDisplayView_ = DeviceHandle<VkImageView>{allocatorInfo.device, tonemappedDisplayView};
 
     VkImageCreateInfo depthCI{
         .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
@@ -142,7 +149,9 @@ void ViewportTarget::destroy()
 
     texture_ = VK_NULL_HANDLE;
     displayView_.reset();
+    tonemappedDisplayView_.reset();
     color_.reset();
+    tonemapped_.reset();
     depth_.reset();
     hdr_.reset();
     normal_.reset();
