@@ -126,6 +126,13 @@ const std::vector<ShowcaseShot>& shots()
                    {3.0f, "Frozen", [](ShowcaseSettings& settings) { settings.culling.freeze = true; }},
                    {10.0f, "Live", [](ShowcaseSettings& settings) { settings.culling.freeze = false; }}},
          .showDrawCounts = true},
+        {.title = "vkdriven",
+         .description = "github.com/matekdev/vkdriven",
+         .seconds = 9.0f,
+         .path = {{0.0f, {6.0f, 1.6f, -0.2f}, {-3.0f, 2.2f, -0.3f}},
+                  {4.5f, {4.5f, 3.6f, -0.4f}, {-4.0f, 3.4f, -0.3f}},
+                  {9.0f, {5.5f, 6.8f, -0.3f}, {-4.0f, 5.0f, -0.3f}}},
+         .titleCard = true},
     };
     return list;
 }
