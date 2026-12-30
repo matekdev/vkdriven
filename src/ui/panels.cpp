@@ -18,6 +18,8 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <format>
+#include <string>
 
 ViewportPanelState drawViewportPanel(ImGuiID dockspace, const ViewportTarget& viewport)
 {
@@ -133,9 +135,9 @@ void drawTonemapPanel(TonemapSettings& settings)
     ImGui::End();
 }
 
-void drawAntiAliasingPanel(AntiAliasingSettings& settings)
+void drawAntiAliasingPanel(AntiAliasingSettings& settings, VkSampleCountFlags supportedSampleCounts)
 {
-    constexpr auto modeNames = std::to_array<const char*>({"None", "FXAA"});
+    constexpr auto modeNames = std::to_array<const char*>({"None", "FXAA", "MSAA"});
 
     ImGui::Begin(ICON_FA_WAND_MAGIC_SPARKLES " Anti-aliasing###Anti-aliasing");
     int mode = static_cast<int>(settings.mode);
@@ -143,6 +145,19 @@ void drawAntiAliasingPanel(AntiAliasingSettings& settings)
         settings.mode = static_cast<AntiAliasingMode>(mode);
     if (settings.mode == AntiAliasingMode::Fxaa)
         ImGui::SliderFloat("Subpixel strength", &settings.fxaa.subpixelStrength, 0.0f, 1.0f, "%.2f");
+    if (settings.mode == AntiAliasingMode::Msaa)
+    {
+        for (const VkSampleCountFlagBits count : {VK_SAMPLE_COUNT_2_BIT, VK_SAMPLE_COUNT_4_BIT, VK_SAMPLE_COUNT_8_BIT})
+        {
+            if (!(supportedSampleCounts & count))
+                continue;
+            const std::string label = std::format("{}x", static_cast<uint32_t>(count));
+            if (ImGui::RadioButton(label.c_str(), settings.msaaSampleCount == count))
+                settings.msaaSampleCount = count;
+            ImGui::SameLine();
+        }
+        ImGui::NewLine();
+    }
     ImGui::End();
 }
 

@@ -105,6 +105,11 @@ class ViewportTarget
         return ssaoBlur_;
     }
 
+    [[nodiscard]] VkSampleCountFlagBits sampleCount() const
+    {
+        return sampleCount_;
+    }
+
     // Empty at 1x, where the passes render straight into the single-sample images.
     [[nodiscard]] const std::optional<MultisampledImages>& multisampled() const
     {

@@ -38,5 +38,5 @@ void drawLightPanel(DirectionalLight& light);
 void drawShadowPanel(ShadowSettings& settings);
 void drawSsaoPanel(SsaoSettings& settings);
 void drawTonemapPanel(TonemapSettings& settings);
-void drawAntiAliasingPanel(AntiAliasingSettings& settings);
+void drawAntiAliasingPanel(AntiAliasingSettings& settings, VkSampleCountFlags supportedSampleCounts);
 void drawCullingPanel(CullingSettings& settings);

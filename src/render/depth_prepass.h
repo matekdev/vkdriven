@@ -15,6 +15,7 @@ class ShaderCompiler;
 class ViewportTarget;
 
 // Draws the opaque scene into the viewport's depth, normal and motion images and leaves them ready to read.
+// With MSAA it draws into the multisampled images and resolves them into those.
 // Throws std::runtime_error from the constructor if the shader fails to compile.
 class DepthPrepass
 {
@@ -28,8 +29,14 @@ class DepthPrepass
         pipeline_.reload();
     }
 
-    void record(VkCommandBuffer cb, const ViewportTarget& target, const Scene& scene,
-                const DrawCommands& drawCommands, VkDeviceAddress frameData) const;
+    // Must match the viewport's sample count when recording.
+    void setSampleCount(VkSampleCountFlagBits sampleCount)
+    {
+        pipeline_.setSampleCount(sampleCount);
+    }
+
+    void record(VkCommandBuffer cb, const ViewportTarget& target, const Scene& scene, const DrawCommands& drawCommands,
+                VkDeviceAddress frameData) const;
 
   private:
     const BindlessTextures& textures_;

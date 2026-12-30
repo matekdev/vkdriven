@@ -64,6 +64,8 @@ class App
 
   private:
     [[nodiscard]] bool handleEvents();
+    // Switches the viewport images and the scene's pipelines to the sample count the settings ask for.
+    void applySampleCount();
     void drawUi();
     void drawFrame();
     void updateFrameData(Frame& frame);

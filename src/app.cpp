@@ -129,6 +129,7 @@ void App::run()
             viewport_.resize(viewportExtent);
             writeViewportDescriptors();
         }
+        applySampleCount();
 
         imgui_.beginFrame();
         drawUi();
@@ -144,6 +145,20 @@ void App::run()
         imgui_.endFrame();
         drawFrame();
     }
+}
+
+void App::applySampleCount()
+{
+    const VkSampleCountFlagBits sampleCount = antiAliasingSettings_.sampleCount();
+    if (viewport_.sampleCount() == sampleCount)
+        return;
+
+    // Earlier frames may still be rendering into the old images.
+    device_.waitIdle();
+    viewport_.setSampleCount(sampleCount);
+    // Both passes test against the same depth image, so they have to switch together.
+    depthPrepass_.setSampleCount(sampleCount);
+    scenePass_.setSampleCount(sampleCount);
 }
 
 bool App::handleEvents()
@@ -172,7 +187,7 @@ void App::drawUi()
     drawShadowPanel(shadowSettings_);
     drawSsaoPanel(ssaoSettings_);
     drawTonemapPanel(tonemapSettings_);
-    drawAntiAliasingPanel(antiAliasingSettings_);
+    drawAntiAliasingPanel(antiAliasingSettings_, device_.attachmentSampleCounts());
     drawCullingPanel(cullingSettings_);
 }
 

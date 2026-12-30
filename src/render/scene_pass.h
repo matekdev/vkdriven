@@ -56,7 +56,7 @@ struct DrawConstants
 };
 
 // Draws the scene into the viewport's HDR image, depth-testing against the depth prepass, then leaves the HDR image
-// ready to be sampled.
+// ready to be sampled. With MSAA it draws into the multisampled HDR image and resolves it into that one.
 // Throws std::runtime_error from the constructor if the shader fails to compile.
 class ScenePass
 {
@@ -72,8 +72,15 @@ class ScenePass
         skyboxPipeline_.reload();
     }
 
-    void record(VkCommandBuffer cb, const ViewportTarget& target, const Scene& scene,
-                const DrawCommands& drawCommands, VkDeviceAddress frameData) const;
+    // Must match the viewport's sample count when recording.
+    void setSampleCount(VkSampleCountFlagBits sampleCount)
+    {
+        pipeline_.setSampleCount(sampleCount);
+        skyboxPipeline_.setSampleCount(sampleCount);
+    }
+
+    void record(VkCommandBuffer cb, const ViewportTarget& target, const Scene& scene, const DrawCommands& drawCommands,
+                VkDeviceAddress frameData) const;
 
   private:
     const BindlessTextures& textures_;
