@@ -33,6 +33,14 @@ void ViewportTarget::resize(VkExtent2D extent)
     create(extent);
 }
 
+void ViewportTarget::setSampleCount(VkSampleCountFlagBits sampleCount)
+{
+    if (sampleCount_ == sampleCount)
+        return;
+    sampleCount_ = sampleCount;
+    createMultisampledImages();
+}
+
 ImTextureID ViewportTarget::texture() const
 {
     return std::bit_cast<ImTextureID>(texture_);
@@ -122,6 +130,8 @@ void ViewportTarget::create(VkExtent2D extent)
     ssao_ = Image{allocator_, ssaoCI, VK_IMAGE_ASPECT_COLOR_BIT, VMA_ALLOCATION_CREATE_DEDICATED_MEMORY_BIT};
     ssaoBlur_ = Image{allocator_, ssaoCI, VK_IMAGE_ASPECT_COLOR_BIT, VMA_ALLOCATION_CREATE_DEDICATED_MEMORY_BIT};
 
+    createMultisampledImages();
+
     VkSamplerCreateInfo samplerCI{.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO,
                                   .magFilter = VK_FILTER_LINEAR,
                                   .minFilter = VK_FILTER_LINEAR,
@@ -142,6 +152,39 @@ void ViewportTarget::create(VkExtent2D extent)
     texture_ = ImGui_ImplVulkan_AddTexture(displayView_.get(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 }
 
+void ViewportTarget::createMultisampledImages()
+{
+    multisampled_.reset();
+    if (sampleCount_ == VK_SAMPLE_COUNT_1_BIT)
+        return;
+
+    const auto createImage = [this](VkFormat format, VkImageUsageFlags usage, VkImageAspectFlags aspect)
+    {
+        const VkImageCreateInfo imageCI{
+            .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
+            .imageType = VK_IMAGE_TYPE_2D,
+            .format = format,
+            .extent{.width = extent_.width, .height = extent_.height, .depth = 1},
+            .mipLevels = 1,
+            .arrayLayers = 1,
+            .samples = sampleCount_,
+            .tiling = VK_IMAGE_TILING_OPTIMAL,
+            .usage = usage,
+            .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED,
+        };
+        return Image{allocator_, imageCI, aspect, VMA_ALLOCATION_CREATE_DEDICATED_MEMORY_BIT};
+    };
+    const auto createColorImage = [&](VkFormat format)
+    { return createImage(format, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT, VK_IMAGE_ASPECT_COLOR_BIT); };
+
+    multisampled_ = MultisampledImages{
+        .depth = createImage(depthFormat_, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT, VK_IMAGE_ASPECT_DEPTH_BIT),
+        .hdr = createColorImage(hdrFormat),
+        .normal = createColorImage(normalFormat),
+        .motion = createColorImage(motionFormat),
+    };
+}
+
 void ViewportTarget::destroy()
 {
     if (texture_ != VK_NULL_HANDLE)
@@ -158,6 +201,7 @@ void ViewportTarget::destroy()
     motion_.reset();
     ssao_.reset();
     ssaoBlur_.reset();
+    multisampled_.reset();
     sampler_.reset();
     nearestSampler_.reset();
 }

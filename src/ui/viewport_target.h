@@ -7,7 +7,19 @@
 #include "vk/handle.h"
 #include "vk/image.h"
 
+#include <optional>
+
 class Allocator;
+
+// The images the depth prepass and scene pass render into with MSAA. Each one is resolved into the single-sample
+// image of the same name in ViewportTarget, which is what the later passes read.
+struct MultisampledImages
+{
+    Image depth;
+    Image hdr;
+    Image normal;
+    Image motion;
+};
 
 // Offscreen viewport images. The color image is shown in the ImGui "Viewport" window.
 // The color image is registered with the ImGui Vulkan backend, so this must be destroyed before it.
@@ -36,6 +48,10 @@ class ViewportTarget
 
     // Recreates every image at the new size. The GPU must not be using the old ones.
     void resize(VkExtent2D extent);
+
+    // Recreates only the multisampled images, if the count changed. The GPU must not be using the old ones.
+    // The count must be in Device::attachmentSampleCounts().
+    void setSampleCount(VkSampleCountFlagBits sampleCount);
 
     [[nodiscard]] VkExtent2D extent() const
     {
@@ -89,6 +105,12 @@ class ViewportTarget
         return ssaoBlur_;
     }
 
+    // Empty at 1x, where the passes render straight into the single-sample images.
+    [[nodiscard]] const std::optional<MultisampledImages>& multisampled() const
+    {
+        return multisampled_;
+    }
+
     [[nodiscard]] VkDescriptorImageInfo descriptorInfo(const Image& image) const
     {
         return {.sampler = sampler_.get(),
@@ -115,11 +137,13 @@ class ViewportTarget
 
   private:
     void create(VkExtent2D extent);
+    void createMultisampledImages();
     void destroy();
 
     const Allocator& allocator_;
     VkFormat depthFormat_;
     VkExtent2D extent_{};
+    VkSampleCountFlagBits sampleCount_{VK_SAMPLE_COUNT_1_BIT};
     Image color_;
     Image tonemapped_;
     Image depth_;
@@ -128,6 +152,7 @@ class ViewportTarget
     Image motion_;
     Image ssao_;
     Image ssaoBlur_;
+    std::optional<MultisampledImages> multisampled_;
     DeviceHandle<VkSampler> sampler_;
     DeviceHandle<VkSampler> nearestSampler_;
     DeviceHandle<VkImageView> displayView_;
