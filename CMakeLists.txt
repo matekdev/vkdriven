@@ -54,6 +54,7 @@ add_executable(vkdriven
     src/platform/window.h
     src/profiling/benchmark.cpp
     src/profiling/benchmark.h
+    src/render/anti_aliasing.h
     src/render/depth_prepass.cpp
     src/render/depth_prepass.h
     src/render/draw_command_pass.cpp

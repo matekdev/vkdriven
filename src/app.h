@@ -7,6 +7,7 @@
 #include "platform/file_watcher.h"
 #include "platform/window.h"
 #include "profiling/benchmark.h"
+#include "render/anti_aliasing.h"
 #include "render/depth_prepass.h"
 #include "render/draw_command_pass.h"
 #include "render/fxaa_pass.h"
@@ -122,7 +123,7 @@ class App
     ShadowSettings shadowSettings_;
     SsaoSettings ssaoSettings_;
     TonemapSettings tonemapSettings_;
-    FxaaSettings fxaaSettings_;
+    AntiAliasingSettings antiAliasingSettings_;
     CullingSettings cullingSettings_;
     std::array<glm::vec4, 6> cameraCullingPlanes_{};
     std::array<std::array<glm::vec4, 6>, ShadowPass::cascadeCount> cascadeCullingPlanes_{};

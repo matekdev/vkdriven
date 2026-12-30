@@ -15,7 +15,6 @@ class ViewportTarget;
 
 struct FxaaSettings
 {
-    bool enabled{true};
     // How much details smaller than a pixel get blended. Higher is smoother but blurs textures more.
     float subpixelStrength{0.75f};
 };

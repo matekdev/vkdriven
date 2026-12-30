@@ -33,24 +33,33 @@ App::App(RunMode mode)
       frames_{device_, allocator_, commandPool_, sizeof(FrameData)},
       scene_{orThrow(Scene::loadGltf(device_, allocator_, commandPool_, scenePath))},
       environment_{orThrow(Texture::loadHdr(device_, allocator_, commandPool_, environmentPath))},
-      bindlessTextures_{device_, textureIndex(RendererTexture::Count)},
-      pipelineCache_{device_, pipelineCachePath}, shaderDirectory_{VKDRIVEN_SHADER_DIR},
-      drawCommandPass_{device_, allocator_, shaderCompiler_, pipelineCache_,
-                       shaderDirectory_ / "draw_commands.slang", scene_},
-      shadowPass_{device_, allocator_, shaderCompiler_, pipelineCache_, bindlessTextures_,
-                  shaderDirectory_ / "shadow.slang"},
+      bindlessTextures_{device_, textureIndex(RendererTexture::Count)}, pipelineCache_{device_, pipelineCachePath},
+      shaderDirectory_{VKDRIVEN_SHADER_DIR},
+      drawCommandPass_{device_, allocator_, shaderCompiler_, pipelineCache_, shaderDirectory_ / "draw_commands.slang",
+                       scene_},
+      shadowPass_{device_,        allocator_,        shaderCompiler_,
+                  pipelineCache_, bindlessTextures_, shaderDirectory_ / "shadow.slang"},
       depthPrepass_{device_, shaderCompiler_, pipelineCache_, bindlessTextures_,
                     shaderDirectory_ / "depth_prepass.slang"},
-      ssaoPass_{device_,        allocator_,        commandPool_,
-                shaderCompiler_, pipelineCache_,   bindlessTextures_,
-                shaderDirectory_ / "ssao.slang",   shaderDirectory_ / "ssao_blur.slang"},
-      scenePass_{device_, shaderCompiler_, pipelineCache_, bindlessTextures_, shaderDirectory_ / "scene.slang",
+      ssaoPass_{device_,
+                allocator_,
+                commandPool_,
+                shaderCompiler_,
+                pipelineCache_,
+                bindlessTextures_,
+                shaderDirectory_ / "ssao.slang",
+                shaderDirectory_ / "ssao_blur.slang"},
+      scenePass_{device_,
+                 shaderCompiler_,
+                 pipelineCache_,
+                 bindlessTextures_,
+                 shaderDirectory_ / "scene.slang",
                  shaderDirectory_ / "skybox.slang"},
       tonemapPass_{device_, shaderCompiler_, pipelineCache_, bindlessTextures_, shaderDirectory_ / "tonemap.slang"},
       fxaaPass_{device_, shaderCompiler_, pipelineCache_, bindlessTextures_, shaderDirectory_ / "fxaa.slang"},
       shaderWatcher_{shaderDirectory_},
-      imgui_{window_, instance_, device_, pipelineCache_.handle(), FrameResources::maxFramesInFlight,
-             swapchain_.format()},
+      imgui_{
+          window_, instance_, device_, pipelineCache_.handle(), FrameResources::maxFramesInFlight, swapchain_.format()},
       viewport_{allocator_, device_.depthFormat(), swapchain_.extent()}
 {
     bindlessTextures_.write(scene_.textures());
@@ -163,7 +172,7 @@ void App::drawUi()
     drawShadowPanel(shadowSettings_);
     drawSsaoPanel(ssaoSettings_);
     drawTonemapPanel(tonemapSettings_);
-    drawFxaaPanel(fxaaSettings_);
+    drawAntiAliasingPanel(antiAliasingSettings_);
     drawCullingPanel(cullingSettings_);
 }
 
@@ -236,8 +245,7 @@ void App::updateFrameData(Frame& frame)
     const VkExtent2D extent = viewport_.extent();
     const float aspect{static_cast<float>(extent.width) / static_cast<float>(extent.height)};
 
-    const ShadowCascades cascades =
-        computeShadowCascades(camera_, aspect, light_.directionToLight(), shadowSettings_);
+    const ShadowCascades cascades = computeShadowCascades(camera_, aspect, light_.directionToLight(), shadowSettings_);
 
     const glm::mat4 view = camera_.view();
     const glm::mat4 projection = camera_.projection(aspect);
@@ -323,7 +331,8 @@ void App::recordCommandBuffer(VkCommandBuffer cb, uint32_t imageIndex, Frame& fr
     timer.end(cb, sceneScope);
 
     // Debug views show raw data, so FXAA would only distort them.
-    const bool useFxaa = fxaaSettings_.enabled && tonemapSettings_.view == ViewportView::Lit;
+    const bool useFxaa =
+        antiAliasingSettings_.mode == AntiAliasingMode::Fxaa && tonemapSettings_.view == ViewportView::Lit;
 
     const uint32_t tonemapScope = timer.begin(cb, "Tonemap");
     tonemapPass_.record(cb, useFxaa ? viewport_.tonemapped() : viewport_.color(),
@@ -338,7 +347,7 @@ void App::recordCommandBuffer(VkCommandBuffer cb, uint32_t imageIndex, Frame& fr
     if (useFxaa)
     {
         const uint32_t fxaaScope = timer.begin(cb, "FXAA");
-        fxaaPass_.record(cb, viewport_, textureIndex(RendererTexture::Tonemapped), fxaaSettings_);
+        fxaaPass_.record(cb, viewport_, textureIndex(RendererTexture::Tonemapped), antiAliasingSettings_.fxaa);
         timer.end(cb, fxaaScope);
     }
 

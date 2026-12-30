@@ -3,8 +3,8 @@
 #include <IconsFontAwesome6.h>
 
 #include "profiling/benchmark.h"
+#include "render/anti_aliasing.h"
 #include "render/draw_command_pass.h"
-#include "render/fxaa_pass.h"
 #include "render/shadow_pass.h"
 #include "render/ssao_pass.h"
 #include "render/tonemap_pass.h"
@@ -133,11 +133,16 @@ void drawTonemapPanel(TonemapSettings& settings)
     ImGui::End();
 }
 
-void drawFxaaPanel(FxaaSettings& settings)
+void drawAntiAliasingPanel(AntiAliasingSettings& settings)
 {
-    ImGui::Begin(ICON_FA_WAND_MAGIC_SPARKLES " FXAA###FXAA");
-    ImGui::Checkbox("Enabled", &settings.enabled);
-    ImGui::SliderFloat("Subpixel strength", &settings.subpixelStrength, 0.0f, 1.0f, "%.2f");
+    constexpr auto modeNames = std::to_array<const char*>({"None", "FXAA"});
+
+    ImGui::Begin(ICON_FA_WAND_MAGIC_SPARKLES " Anti-aliasing###Anti-aliasing");
+    int mode = static_cast<int>(settings.mode);
+    if (ImGui::Combo("Mode", &mode, modeNames.data(), static_cast<int>(modeNames.size())))
+        settings.mode = static_cast<AntiAliasingMode>(mode);
+    if (settings.mode == AntiAliasingMode::Fxaa)
+        ImGui::SliderFloat("Subpixel strength", &settings.fxaa.subpixelStrength, 0.0f, 1.0f, "%.2f");
     ImGui::End();
 }
 
