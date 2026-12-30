@@ -4,9 +4,18 @@ A Vulkan 1.3 renderer, built up one feature at a time.
 
 More details, screenshots and write-ups are on the [project page](https://matek.dev/projects/vkdriven/).
 
-## Status
+## Blog
 
-🚧 Early development. See the [roadmap](docs/roadmap.md).
+I write about building this renderer on [my blog](https://matek.dev/blog/). Some good places to start:
+
+- [#1 - Vulkan](https://matek.dev/blog/vkdriven-1): where the series begins
+- [#4 - PBR](https://matek.dev/blog/vkdriven-4): physically based rendering
+- [#7 - CSM](https://matek.dev/blog/vkdriven-7): cascaded shadow maps
+- [#11 - GPU Driven Rendering](https://matek.dev/blog/vkdriven-11): GPU driven rendering with frustum culling
+- [#12 - SSAO](https://matek.dev/blog/vkdriven-12): screen space ambient occlusion
+- [#14 - MSAA](https://matek.dev/blog/vkdriven-14): multisample anti-aliasing
+
+New posts are also on the [RSS feed](https://matek.dev/rss.xml).
 
 ## Building
 
