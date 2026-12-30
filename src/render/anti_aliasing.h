@@ -17,6 +17,8 @@ struct AntiAliasingSettings
     FxaaSettings fxaa;
     // Vulkan guarantees 4x, the other counts depend on the GPU.
     VkSampleCountFlagBits msaaSampleCount{VK_SAMPLE_COUNT_4_BIT};
+    // Keeps very bright samples from taking over the pixels they only partly cover.
+    bool msaaWeightedResolve{true};
 
     // The count the scene should render with in the current mode.
     [[nodiscard]] VkSampleCountFlagBits sampleCount() const

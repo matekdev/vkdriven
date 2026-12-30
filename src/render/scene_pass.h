@@ -58,7 +58,7 @@ struct DrawConstants
 };
 
 // Draws the scene into the viewport's HDR image, depth-testing against the depth prepass, then leaves the HDR image
-// ready to be sampled. With MSAA it draws into the multisampled HDR image and resolves it into that one.
+// ready to be sampled. With MSAA that's the multisampled HDR image, which still has to be resolved.
 // Throws std::runtime_error from the constructor if the shader fails to compile.
 class ScenePass
 {

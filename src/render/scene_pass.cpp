@@ -1,6 +1,5 @@
 #include "render/scene_pass.h"
 
-#include "render/multisampling.h"
 #include "render/scene_draws.h"
 #include "ui/viewport_target.h"
 #include "vk/bindless_textures.h"
@@ -42,6 +41,10 @@ void ScenePass::record(VkCommandBuffer cb, const ViewportTarget& target, const S
                        const DrawCommands& drawCommands, VkDeviceAddress frameData) const
 {
     const VkExtent2D extent = target.extent();
+    const std::optional<MultisampledImages>& multisampled = target.multisampled();
+    // The depth samples come from the prepass, so here they're only tested against.
+    const Image& hdr = multisampled ? multisampled->hdr : target.hdr();
+    const Image& depth = multisampled ? multisampled->depth : target.depth();
 
     // The previous frame's UI pass may still be sampling the viewport image, so wait for its fragment
     // shaders before overwriting it. The image is cleared anyway, so the old contents are discarded.
@@ -53,30 +56,20 @@ void ScenePass::record(VkCommandBuffer cb, const ViewportTarget& target, const S
                      .dstAccessMask = VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
                      .oldLayout = VK_IMAGE_LAYOUT_UNDEFINED,
                      .newLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
-                     .image = target.hdr().handle(),
+                     .image = hdr.handle(),
                      .subresourceRange = subresourceRange(VK_IMAGE_ASPECT_COLOR_BIT)});
 
-    const std::optional<MultisampledImages>& multisampled = target.multisampled();
-    if (multisampled)
-        pipelineBarrier(cb, multisampledColorBarrier(multisampled->hdr));
-
     VkRenderingAttachmentInfo hdrAttachmentInfo{.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
-                                                .imageView = target.hdr().view(),
+                                                .imageView = hdr.view(),
                                                 .imageLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
                                                 .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
                                                 .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
                                                 .clearValue{.color{0.0f, 0.0f, 0.0f, 1.0f}}};
     VkRenderingAttachmentInfo depthAttachmentInfo{.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
-                                                  .imageView = target.depth().view(),
+                                                  .imageView = depth.view(),
                                                   .imageLayout = VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL,
                                                   .loadOp = VK_ATTACHMENT_LOAD_OP_LOAD,
                                                   .storeOp = VK_ATTACHMENT_STORE_OP_NONE};
-    if (multisampled)
-    {
-        renderMultisampled(hdrAttachmentInfo, multisampled->hdr, VK_RESOLVE_MODE_AVERAGE_BIT);
-        // The prepass already resolved depth, so here the samples are only tested against.
-        depthAttachmentInfo.imageView = multisampled->depth.view();
-    }
     VkRenderingInfo renderingInfo{.sType = VK_STRUCTURE_TYPE_RENDERING_INFO,
                                   .renderArea{.extent = extent},
                                   .layerCount = 1,
@@ -108,6 +101,6 @@ void ScenePass::record(VkCommandBuffer cb, const ViewportTarget& target, const S
                          .dstAccessMask = VK_ACCESS_2_SHADER_SAMPLED_READ_BIT,
                          .oldLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
                          .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                         .image = target.hdr().handle(),
+                         .image = hdr.handle(),
                          .subresourceRange = subresourceRange(VK_IMAGE_ASPECT_COLOR_BIT)});
 }

@@ -61,6 +61,8 @@ add_executable(vkdriven
     src/render/draw_command_pass.h
     src/render/fxaa_pass.cpp
     src/render/fxaa_pass.h
+    src/render/msaa_resolve_pass.cpp
+    src/render/msaa_resolve_pass.h
     src/render/multisampling.h
     src/render/scene_draws.cpp
     src/render/scene_draws.h

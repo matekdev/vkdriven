@@ -174,12 +174,12 @@ void ViewportTarget::createMultisampledImages()
         };
         return Image{allocator_, imageCI, aspect, VMA_ALLOCATION_CREATE_DEDICATED_MEMORY_BIT};
     };
-    const auto createColorImage = [&](VkFormat format)
-    { return createImage(format, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT, VK_IMAGE_ASPECT_COLOR_BIT); };
+    const auto createColorImage = [&](VkFormat format, VkImageUsageFlags extraUsage = 0)
+    { return createImage(format, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | extraUsage, VK_IMAGE_ASPECT_COLOR_BIT); };
 
     multisampled_ = MultisampledImages{
         .depth = createImage(depthFormat_, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT, VK_IMAGE_ASPECT_DEPTH_BIT),
-        .hdr = createColorImage(hdrFormat),
+        .hdr = createColorImage(hdrFormat, VK_IMAGE_USAGE_SAMPLED_BIT),
         .normal = createColorImage(normalFormat),
         .motion = createColorImage(motionFormat),
     };

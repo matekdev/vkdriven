@@ -56,7 +56,7 @@ class Device
         return depthFormat_;
     }
 
-    // The sample counts that color and depth attachments both support.
+    // The sample counts that color and depth attachments both support, and that shaders can read color back at.
     [[nodiscard]] VkSampleCountFlags attachmentSampleCounts() const
     {
         return attachmentSampleCounts_;

@@ -55,6 +55,8 @@ App::App(RunMode mode)
                  bindlessTextures_,
                  shaderDirectory_ / "scene.slang",
                  shaderDirectory_ / "skybox.slang"},
+      msaaResolvePass_{device_, shaderCompiler_, pipelineCache_, bindlessTextures_,
+                       shaderDirectory_ / "msaa_resolve.slang"},
       tonemapPass_{device_, shaderCompiler_, pipelineCache_, bindlessTextures_, shaderDirectory_ / "tonemap.slang"},
       fxaaPass_{device_, shaderCompiler_, pipelineCache_, bindlessTextures_, shaderDirectory_ / "fxaa.slang"},
       shaderWatcher_{shaderDirectory_},
@@ -106,6 +108,7 @@ void App::run()
             depthPrepass_.reloadShaders();
             ssaoPass_.reloadShaders();
             scenePass_.reloadShaders();
+            msaaResolvePass_.reloadShaders();
             tonemapPass_.reloadShaders();
             fxaaPass_.reloadShaders();
         }
@@ -156,6 +159,7 @@ void App::applySampleCount()
     // Earlier frames may still be rendering into the old images.
     device_.waitIdle();
     viewport_.setSampleCount(sampleCount);
+    writeViewportDescriptors();
     // Both passes test against the same depth image, so they have to switch together.
     depthPrepass_.setSampleCount(sampleCount);
     scenePass_.setSampleCount(sampleCount);
@@ -201,7 +205,8 @@ void App::drawFrame()
     // The fence guarantees this frame's last timestamps are written; read them before recording resets the queries.
     // A running average keeps the numbers readable in the stats panel.
     const std::vector<GpuTiming> latestTimings = frame.gpuTimer.read();
-    if (latestTimings.size() != gpuTimings_.size())
+    // Start over when the passes change, which they can do without changing how many there are.
+    if (!std::ranges::equal(latestTimings, gpuTimings_, {}, &GpuTiming::name, &GpuTiming::name))
         gpuTimings_ = latestTimings;
     for (auto [smoothed, latest] : std::views::zip(gpuTimings_, latestTimings))
         smoothed.milliseconds = std::lerp(smoothed.milliseconds, latest.milliseconds, 0.05f);
@@ -299,6 +304,10 @@ void App::updateFrameData(Frame& frame)
 void App::writeViewportDescriptors()
 {
     bindlessTextures_.write(viewport_.descriptorInfo(viewport_.hdr()), textureIndex(RendererTexture::Hdr));
+    // Unused at 1x, but every slot in the array has to hold a live image.
+    const std::optional<MultisampledImages>& multisampled = viewport_.multisampled();
+    bindlessTextures_.write(viewport_.descriptorInfo(multisampled ? multisampled->hdr : viewport_.hdr()),
+                            textureIndex(RendererTexture::MultisampledHdr));
     bindlessTextures_.write(viewport_.descriptorInfo(viewport_.normal()), textureIndex(RendererTexture::Normal));
     bindlessTextures_.write(viewport_.descriptorInfo(viewport_.motion()), textureIndex(RendererTexture::Motion));
     bindlessTextures_.write(viewport_.depthDescriptorInfo(), textureIndex(RendererTexture::Depth));
@@ -345,6 +354,14 @@ void App::recordCommandBuffer(VkCommandBuffer cb, uint32_t imageIndex, Frame& fr
     const uint32_t sceneScope = timer.begin(cb, "Scene");
     scenePass_.record(cb, viewport_, scene_, cameraCommands, frame.shaderData.deviceAddress());
     timer.end(cb, sceneScope);
+
+    if (viewport_.multisampled())
+    {
+        const uint32_t resolveScope = timer.begin(cb, "MSAA resolve");
+        msaaResolvePass_.record(cb, viewport_, textureIndex(RendererTexture::MultisampledHdr),
+                                tonemapSettings_.exposure, antiAliasingSettings_.msaaWeightedResolve);
+        timer.end(cb, resolveScope);
+    }
 
     // Debug views show raw data, so FXAA would only distort them.
     const bool useFxaa =

@@ -11,6 +11,7 @@
 #include "render/depth_prepass.h"
 #include "render/draw_command_pass.h"
 #include "render/fxaa_pass.h"
+#include "render/msaa_resolve_pass.h"
 #include "render/scene_pass.h"
 #include "render/shadow_pass.h"
 #include "render/ssao_pass.h"
@@ -74,6 +75,7 @@ class App
     enum class RendererTexture : uint32_t
     {
         Hdr,
+        MultisampledHdr,
         ShadowMap,
         Environment,
         Normal,
@@ -91,7 +93,8 @@ class App
         return static_cast<uint32_t>(scene_.textures().size()) + static_cast<uint32_t>(slot);
     }
 
-    // The viewport images are recreated on resize, so their descriptors are rewritten then too.
+    // The viewport images are recreated when the size or sample count changes, so their descriptors are
+    // rewritten then too.
     void writeViewportDescriptors();
 
     RunMode mode_;
@@ -114,6 +117,7 @@ class App
     DepthPrepass depthPrepass_;
     SsaoPass ssaoPass_;
     ScenePass scenePass_;
+    MsaaResolvePass msaaResolvePass_;
     TonemapPass tonemapPass_;
     FxaaPass fxaaPass_;
     FileWatcher shaderWatcher_;

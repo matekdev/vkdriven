@@ -97,8 +97,9 @@ Device::Device(const Instance& instance, const Surface& surface)
     std::println("Using GPU: {} ({}, vendor: {}, device: {})", properties.deviceName,
                  string_VkPhysicalDeviceType(properties.deviceType), properties.vendorID, properties.deviceID);
     timestampPeriod_ = properties.limits.timestampPeriod;
-    attachmentSampleCounts_ =
-        properties.limits.framebufferColorSampleCounts & properties.limits.framebufferDepthSampleCounts;
+    attachmentSampleCounts_ = properties.limits.framebufferColorSampleCounts &
+                              properties.limits.framebufferDepthSampleCounts &
+                              properties.limits.sampledImageColorSampleCounts;
 
     uint32_t queueFamilyCount = 0;
     vkGetPhysicalDeviceQueueFamilyProperties(physical_, &queueFamilyCount, nullptr);

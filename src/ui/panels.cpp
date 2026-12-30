@@ -157,6 +157,7 @@ void drawAntiAliasingPanel(AntiAliasingSettings& settings, VkSampleCountFlags su
             ImGui::SameLine();
         }
         ImGui::NewLine();
+        ImGui::Checkbox("HDR-weighted resolve", &settings.msaaWeightedResolve);
     }
     ImGui::End();
 }

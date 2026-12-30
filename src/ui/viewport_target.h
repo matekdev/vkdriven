@@ -16,6 +16,7 @@ class Allocator;
 struct MultisampledImages
 {
     Image depth;
+    // The only one a shader reads: MsaaResolvePass resolves it. The prepass resolves the others as it ends.
     Image hdr;
     Image normal;
     Image motion;
