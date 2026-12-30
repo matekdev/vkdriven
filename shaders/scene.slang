@@ -157,8 +157,8 @@ float4 main(VSOutput input, bool isFrontFace : SV_IsFrontFace)
     Draw draw = constants.draws[input.DrawIndex];
     Material material = constants.materials[draw.materialIndex];
     float4 baseColor = material.baseColorFactor * textures[material.baseColorTextureIndex].Sample(input.UV);
-    if (baseColor.a < material.alphaCutoff)
-        discard;
+    // No alpha test: the depth prepass cut the holes, so the EQUAL depth test already rejects them. Testing again
+    // would also drop the edge samples that alpha-to-coverage kept.
 
     float3 albedo = baseColor.rgb;
     float4 metallicRoughness = textures[material.metallicRoughnessTextureIndex].Sample(input.UV);

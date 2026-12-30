@@ -35,15 +35,26 @@ VSOutput main(VSInput input, uint drawIndex: SV_StartInstanceLocation)
     return output;
 }
 
-// Alpha-masked surfaces cut the same holes here as in the scene pass, or the EQUAL test there would fail
-// on the leaves and the holes would hide whatever is behind them.
+// How much of the pixel an alpha-masked surface covers, from 0 to 1. Raw alpha fades out over many pixels up close,
+// which would leave the edges see-through, so it's rescaled to go from 0 to 1 within one pixel around the cutoff.
+float MaskCoverage(float alpha, float alphaCutoff)
+{
+    float alphaChangePerPixel = max(fwidth(alpha), 0.0001);
+    if (alphaCutoff == 0.0)
+        return 1.0;
+    return saturate((alpha - alphaCutoff) / alphaChangePerPixel + 0.5);
+}
+
+// Alpha-masked surfaces cut their holes here. The scene pass's EQUAL test then only shades what's left.
 [shader("fragment")]
 PSOutput main(VSOutput input, bool isFrontFace : SV_IsFrontFace)
 {
     Draw draw = constants.draws[input.DrawIndex];
     Material material = constants.materials[draw.materialIndex];
     float alpha = material.baseColorFactor.a * textures[material.baseColorTextureIndex].Sample(input.UV).a;
-    if (alpha < material.alphaCutoff)
+    float coverage = MaskCoverage(alpha, material.alphaCutoff);
+    // Without samples to spread the coverage over, the pixel is either in or out. 0.5 is right at the cutoff.
+    if (constants.frame->alphaToCoverage == 0 && coverage < 0.5)
         discard;
 
     // The divide has to happen per pixel, not per vertex, so the clip positions are interpolated undivided.
@@ -55,7 +66,8 @@ PSOutput main(VSOutput input, bool isFrontFace : SV_IsFrontFace)
         viewNormal = -viewNormal;
 
     PSOutput output;
-    output.Normal = float4(viewNormal, 0.0);
+    // The fixed-function alpha-to-coverage step reads alpha from the first color output.
+    output.Normal = float4(viewNormal, coverage);
     // In UV units: where this pixel was last frame is uv - motion.
     output.Motion = (currentNdc - previousNdc) * 0.5;
     return output;

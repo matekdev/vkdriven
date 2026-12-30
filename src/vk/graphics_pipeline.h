@@ -24,6 +24,8 @@ struct GraphicsPipelineInfo
     bool depthWrite{true};
     VkCompareOp depthCompareOp{VK_COMPARE_OP_GREATER_OR_EQUAL};
     VkSampleCountFlagBits sampleCount{VK_SAMPLE_COUNT_1_BIT};
+    // With more than one sample, the first color output's alpha sets how many of them the fragment covers.
+    bool alphaToCoverage{false};
     VertexInput vertexInput{VertexInput::Mesh};
     // Set with vkCmdSetDepthBias before drawing.
     bool dynamicDepthBias{false};

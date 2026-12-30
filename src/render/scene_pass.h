@@ -41,7 +41,9 @@ struct FrameData
     std::array<glm::vec4, 6> cameraFrustumPlanes;
     std::array<std::array<glm::vec4, 6>, ShadowPass::cascadeCount> cascadeFrustumPlanes;
     uint32_t ssaoTextureIndex;
-    std::array<uint32_t, 3> padding{};
+    // Set when the depth prepass turns alpha into sample coverage instead of discarding whole pixels.
+    uint32_t alphaToCoverage;
+    std::array<uint32_t, 2> padding{};
 };
 static_assert(ShadowPass::cascadeCount == 4, "cascadeSplitDepths and cascadeTexelSizes hold one float per cascade");
 static_assert(sizeof(FrameData) == 1104);

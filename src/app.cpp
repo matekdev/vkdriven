@@ -290,7 +290,8 @@ void App::updateFrameData(Frame& frame)
                               .previousViewProjection = previousViewProjection_.value_or(viewProjection),
                               .cameraFrustumPlanes = cameraCullingPlanes_,
                               .cascadeFrustumPlanes = cascadeCullingPlanes_,
-                              .ssaoTextureIndex = textureIndex(RendererTexture::SsaoBlur)};
+                              .ssaoTextureIndex = textureIndex(RendererTexture::SsaoBlur),
+                              .alphaToCoverage = viewport_.multisampled() ? 1u : 0u};
     frame.shaderData.write(std::span{&frameData, 1});
     previousViewProjection_ = viewProjection;
 }

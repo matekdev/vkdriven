@@ -23,7 +23,8 @@ DepthPrepass::DepthPrepass(const Device& device, const ShaderCompiler& shaderCom
                                      {.setLayout = textures.layout(),
                                       .pushConstantSize = sizeof(DrawConstants),
                                       .colorFormats = {ViewportTarget::normalFormat, ViewportTarget::motionFormat},
-                                      .depthFormat = device.depthFormat()}}
+                                      .depthFormat = device.depthFormat(),
+                                      .alphaToCoverage = true}}
 {
 }
 
