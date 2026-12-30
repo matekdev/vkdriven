@@ -12,26 +12,35 @@ ShaderPipeline::ShaderPipeline(const Device& device, const ShaderCompiler& shade
                                const PipelineCache& pipelineCache, std::filesystem::path shaderPath,
                                const GraphicsPipelineInfo& info)
     : device_{device}, shaderCompiler_{shaderCompiler}, pipelineCache_{pipelineCache},
-      shaderPath_{std::move(shaderPath)}, info_{info}, pipeline_{orThrow(build())}
+      shaderPath_{std::move(shaderPath)}, info_{info},
+      shaderModule_{orThrow(shaderCompiler.compile(device, shaderPath_))}, pipeline_{build()}
 {
 }
 
 void ShaderPipeline::reload()
 {
-    auto reloadedPipeline = build();
-    if (!reloadedPipeline)
+    auto reloadedModule = shaderCompiler_.compile(device_, shaderPath_);
+    if (!reloadedModule)
     {
-        std::println(stderr, "{}", reloadedPipeline.error());
+        std::println(stderr, "{}", reloadedModule.error());
         return;
     }
     device_.waitIdle();
-    pipeline_ = std::move(*reloadedPipeline);
+    shaderModule_ = std::move(*reloadedModule);
+    pipeline_ = build();
     std::println("Reloaded {}", shaderPath_.string());
 }
 
-std::expected<GraphicsPipeline, std::string> ShaderPipeline::build() const
+void ShaderPipeline::setSampleCount(VkSampleCountFlagBits sampleCount)
 {
-    return shaderCompiler_.compile(device_, shaderPath_)
-        .transform([&](const DeviceHandle<VkShaderModule>& shaderModule)
-                   { return GraphicsPipeline{device_, pipelineCache_.handle(), shaderModule.get(), info_}; });
+    if (info_.sampleCount == sampleCount)
+        return;
+    info_.sampleCount = sampleCount;
+    device_.waitIdle();
+    pipeline_ = build();
+}
+
+GraphicsPipeline ShaderPipeline::build() const
+{
+    return GraphicsPipeline{device_, pipelineCache_.handle(), shaderModule_.get(), info_};
 }

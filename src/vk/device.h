@@ -56,6 +56,12 @@ class Device
         return depthFormat_;
     }
 
+    // The sample counts that color and depth attachments both support.
+    [[nodiscard]] VkSampleCountFlags attachmentSampleCounts() const
+    {
+        return attachmentSampleCounts_;
+    }
+
     void waitIdle() const;
 
   private:
@@ -64,6 +70,7 @@ class Device
     VkQueue queue_{VK_NULL_HANDLE};
     uint32_t queueFamily_{0};
     VkFormat depthFormat_{VK_FORMAT_UNDEFINED};
+    VkSampleCountFlags attachmentSampleCounts_{VK_SAMPLE_COUNT_1_BIT};
     float timestampPeriod_{0.0f};
     uint32_t timestampValidBits_{0};
 };

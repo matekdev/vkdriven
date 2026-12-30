@@ -3,10 +3,9 @@
 #include <volk.h>
 
 #include "vk/graphics_pipeline.h"
+#include "vk/handle.h"
 
-#include <expected>
 #include <filesystem>
-#include <string>
 
 class Device;
 class PipelineCache;
@@ -23,6 +22,9 @@ class ShaderPipeline
     // Keeps the current pipeline if the shader fails to compile.
     void reload();
 
+    // Rebuilds the pipeline from the shader that's already compiled, if the count changed.
+    void setSampleCount(VkSampleCountFlagBits sampleCount);
+
     [[nodiscard]] VkPipeline handle() const
     {
         return pipeline_.handle();
@@ -34,12 +36,13 @@ class ShaderPipeline
     }
 
   private:
-    [[nodiscard]] std::expected<GraphicsPipeline, std::string> build() const;
+    [[nodiscard]] GraphicsPipeline build() const;
 
     const Device& device_;
     const ShaderCompiler& shaderCompiler_;
     const PipelineCache& pipelineCache_;
     std::filesystem::path shaderPath_;
     GraphicsPipelineInfo info_;
+    DeviceHandle<VkShaderModule> shaderModule_;
     GraphicsPipeline pipeline_;
 };

@@ -23,6 +23,7 @@ struct GraphicsPipelineInfo
     VkFormat depthFormat{VK_FORMAT_UNDEFINED};
     bool depthWrite{true};
     VkCompareOp depthCompareOp{VK_COMPARE_OP_GREATER_OR_EQUAL};
+    VkSampleCountFlagBits sampleCount{VK_SAMPLE_COUNT_1_BIT};
     VertexInput vertexInput{VertexInput::Mesh};
     // Set with vkCmdSetDepthBias before drawing.
     bool dynamicDepthBias{false};

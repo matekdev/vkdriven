@@ -63,7 +63,7 @@ GraphicsPipeline::GraphicsPipeline(const Device& device, VkPipelineCache pipelin
         .lineWidth = 1.0f};
     VkPipelineMultisampleStateCreateInfo multisampleState{.sType =
                                                               VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
-                                                          .rasterizationSamples = VK_SAMPLE_COUNT_1_BIT};
+                                                          .rasterizationSamples = info.sampleCount};
     VkPipelineDepthStencilStateCreateInfo depthStencilState{
         .sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO,
         .depthTestEnable = info.depthFormat != VK_FORMAT_UNDEFINED,
