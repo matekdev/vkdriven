@@ -15,6 +15,7 @@ vcpkg_installed/
 
 # Captures
 *.rdc
+captures/
 
 # ImGui window layout
 imgui.ini

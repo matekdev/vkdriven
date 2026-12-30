@@ -84,12 +84,18 @@ add_executable(vkdriven
     src/scene/scene.cpp
     src/scene/scene.h
     src/scene/vertex.h
+    src/showcase/showcase.cpp
+    src/showcase/showcase.h
+    src/showcase/video_recorder.cpp
+    src/showcase/video_recorder.h
     src/ui/imgui_layer.cpp
     src/ui/imgui_layer.h
     src/ui/imgui_style.cpp
     src/ui/imgui_style.h
     src/ui/panels.cpp
     src/ui/panels.h
+    src/ui/showcase_overlay.cpp
+    src/ui/showcase_overlay.h
     src/ui/viewport_target.cpp
     src/ui/viewport_target.h
     src/vk/allocator.cpp

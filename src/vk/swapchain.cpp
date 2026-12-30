@@ -26,9 +26,11 @@ VkPresentModeKHR immediateIfSupported(VkPhysicalDevice physical, VkSurfaceKHR su
 
 } // namespace
 
-Swapchain::Swapchain(const Device& device, const Surface& surface, const Window& window, bool vsync)
+Swapchain::Swapchain(const Device& device, const Surface& surface, const Window& window, bool vsync,
+                     VkImageUsageFlags extraUsage)
     : device_{device.handle()}, physical_{device.physical()}, surface_{surface.handle()}, window_{window},
-      presentMode_{vsync ? VK_PRESENT_MODE_FIFO_KHR : immediateIfSupported(device.physical(), surface.handle())}
+      presentMode_{vsync ? VK_PRESENT_MODE_FIFO_KHR : immediateIfSupported(device.physical(), surface.handle())},
+      usage_{VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | extraUsage}
 {
     const VkSurfaceCapabilitiesKHR capabilities = surfaceCapabilities();
     create(capabilities, chooseExtent(capabilities));
@@ -117,7 +119,7 @@ void Swapchain::create(const VkSurfaceCapabilitiesKHR& capabilities, VkExtent2D 
                                          .imageColorSpace = VK_COLORSPACE_SRGB_NONLINEAR_KHR,
                                          .imageExtent = extent,
                                          .imageArrayLayers = 1,
-                                         .imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
+                                         .imageUsage = usage_,
                                          .preTransform = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR,
                                          .compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR,
                                          .presentMode = presentMode_,

@@ -45,6 +45,7 @@ Presets: `debug` and `release` (RelWithDebInfo). vcpkg installs all dependencies
 - `src/platform/`: SDL window and the file watcher used for shader hot-reload.
 - `src/render/`: the render passes `App` records each frame. `ScenePass` owns the scene pipeline (and its shader hot-reload), draws the scene into the viewport target, and defines `FrameData`/`DrawConstants`, which must match `shaders/scene.slang`.
 - `src/ui/`: `ImGuiLayer` (ImGui context and SDL3/Vulkan backends, docking enabled, records the UI pass onto the swapchain image) and `ViewportTarget` (the offscreen color/depth images the scene renders into, shown in the ImGui "Viewport" window), and `panels` (free functions that draw each ImGui window).
+- `src/showcase/`: the scripted feature tour (`--showcase` plays it, `--record` renders it to a video). `showcase.cpp` holds the shots: camera keys, setting toggles and captions. `VideoRecorder` pipes frames to ffmpeg. `src/ui/showcase_overlay` draws the captions.
 - `src/util/`: small header-only helpers not tied to Vulkan (e.g. `orThrow` for `std::expected`).
 - `src/scene/`: glTF loading (`parseGltf`) and the `Scene`: one shared vertex/index buffer, the primitive and draw lists, and the world transforms (kept on the CPU and pushed per draw). `Vertex` (with its vertex-input description) and the fly `Camera` live here too.
 - New `.cpp`/`.h` files must be added to `add_executable` in `CMakeLists.txt`.

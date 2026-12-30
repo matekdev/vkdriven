@@ -19,6 +19,8 @@
 #include "scene/camera.h"
 #include "scene/light.h"
 #include "scene/scene.h"
+#include "showcase/showcase.h"
+#include "showcase/video_recorder.h"
 #include "ui/imgui_layer.h"
 #include "ui/viewport_target.h"
 #include "vk/allocator.h"
@@ -45,6 +47,10 @@ enum class RunMode
     // Runs the benchmark once the viewport has settled, then quits. Vsync is off, so the GPU never idles
     // waiting on the display and its clocks stay up.
     Benchmark,
+    // Plays the scripted tour of the renderer's features full-window, then quits.
+    Showcase,
+    // Renders the showcase to a video at a fixed frame rate, then quits.
+    Record,
 };
 
 // Owns the whole renderer. Members are declared in dependency order, so they're created top to
@@ -67,6 +73,12 @@ class App
     [[nodiscard]] bool handleEvents();
     // Switches the viewport images and the scene's pipelines to the sample count the settings ask for.
     void applySampleCount();
+    [[nodiscard]] bool showcasing() const
+    {
+        return mode_ == RunMode::Showcase || mode_ == RunMode::Record;
+    }
+    // Moves the showcase to its next frame. Returns false once it's over.
+    [[nodiscard]] bool advanceShowcase();
     void drawUi();
     void drawFrame();
     void updateFrameData(Frame& frame);
@@ -137,6 +149,9 @@ class App
     std::vector<GpuTiming> gpuTimings_;
     float cpuRecordMilliseconds_{0.0f};
     Benchmark benchmark_;
+    std::optional<ShowcaseFrame> showcaseFrame_;
+    float showcaseSeconds_{0.0f};
+    std::optional<VideoRecorder> recorder_;
     glm::vec2 mouseDelta_{};
     std::optional<glm::mat4> previousViewProjection_;
     bool viewportHovered_{false};

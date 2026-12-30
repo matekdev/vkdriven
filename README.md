@@ -25,3 +25,8 @@ cmake --preset debug
 cmake --build --preset debug
 build\debug\bin\vkdriven.exe
 ```
+
+## Showcase
+
+- `vkdriven.exe --showcase` plays a scripted tour of the renderer's features. Escape quits.
+- `vkdriven.exe --record` renders the same tour to a 1080p60 video in `captures/`. It needs [ffmpeg](https://ffmpeg.org/) on the PATH. The window can look uneven while recording, but the video plays at a steady 60 fps.

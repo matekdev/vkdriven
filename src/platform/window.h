@@ -23,7 +23,8 @@ struct WindowEvents
 class Window
 {
   public:
-    Window(const char* title, int width, int height);
+    // Borderless windows can't be resized, and are exactly this size even when the screen is no bigger.
+    Window(const char* title, int width, int height, bool borderless);
     ~Window();
 
     Window(const Window&) = delete;

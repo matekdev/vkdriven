@@ -8,15 +8,30 @@
 #include <span>
 #include <string_view>
 
+namespace
+{
+
+RunMode parseRunMode(std::span<char*> arguments)
+{
+    const auto has = [&](std::string_view flag) { return std::ranges::contains(arguments, flag); };
+    if (has("--benchmark"))
+        return RunMode::Benchmark;
+    if (has("--record"))
+        return RunMode::Record;
+    if (has("--showcase"))
+        return RunMode::Showcase;
+    return RunMode::Interactive;
+}
+
+} // namespace
+
 int main(int argc, char** argv)
 {
     const std::span arguments{argv, static_cast<size_t>(argc)};
-    const bool benchmark = std::ranges::any_of(
-        arguments.subspan(1), [](const char* argument) { return std::string_view{argument} == "--benchmark"; });
 
     try
     {
-        App app{benchmark ? RunMode::Benchmark : RunMode::Interactive};
+        App app{parseRunMode(arguments.subspan(1))};
         app.run();
     }
     catch (const std::exception& e)

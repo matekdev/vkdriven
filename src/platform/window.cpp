@@ -6,12 +6,13 @@
 
 #include "vk/check.h"
 
-Window::Window(const char* title, int width, int height)
+Window::Window(const char* title, int width, int height, bool borderless)
 {
     chk(SDL_Init(SDL_INIT_VIDEO));
     chk(SDL_Vulkan_LoadLibrary(nullptr));
 
-    window_.reset(SDL_CreateWindow(title, width, height, SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE));
+    const SDL_WindowFlags frameFlag = borderless ? SDL_WINDOW_BORDERLESS : SDL_WINDOW_RESIZABLE;
+    window_.reset(SDL_CreateWindow(title, width, height, SDL_WINDOW_VULKAN | frameFlag));
     chk(window_ != nullptr);
 }
 

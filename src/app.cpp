@@ -4,6 +4,7 @@
 
 #include "render/shadow_cascades.h"
 #include "ui/panels.h"
+#include "ui/showcase_overlay.h"
 #include "util/expected.h"
 #include "vk/check.h"
 
@@ -27,9 +28,11 @@ constexpr const char* environmentPath = "assets/environment/kloofendal_48d_partl
 } // namespace
 
 App::App(RunMode mode)
-    : mode_{mode}, window_{"vkdriven", 1920, 1080}, instance_{"vkdriven", window_.requiredInstanceExtensions()},
+    : mode_{mode}, window_{"vkdriven", 1920, 1080, showcasing()}, instance_{"vkdriven", window_.requiredInstanceExtensions()},
       surface_{instance_, window_}, device_{instance_, surface_}, allocator_{instance_, device_},
-      swapchain_{device_, surface_, window_, mode != RunMode::Benchmark}, commandPool_{device_},
+      swapchain_{device_, surface_, window_, mode == RunMode::Interactive || mode == RunMode::Showcase,
+                 mode == RunMode::Record ? VkImageUsageFlags{VK_IMAGE_USAGE_TRANSFER_SRC_BIT} : 0},
+      commandPool_{device_},
       frames_{device_, allocator_, commandPool_, sizeof(FrameData)},
       scene_{orThrow(Scene::loadGltf(device_, allocator_, commandPool_, scenePath))},
       environment_{orThrow(Texture::loadHdr(device_, allocator_, commandPool_, environmentPath))},
@@ -69,6 +72,11 @@ App::App(RunMode mode)
     bindlessTextures_.write(shadowPass_.descriptorInfo(), textureIndex(RendererTexture::ShadowMap));
     bindlessTextures_.write(environment_.descriptorInfo(), textureIndex(RendererTexture::Environment));
     bindlessTextures_.write(ssaoPass_.noiseDescriptorInfo(), textureIndex(RendererTexture::SsaoNoise));
+
+    if (showcasing())
+        ImGui::GetIO().IniFilename = nullptr;
+    if (mode_ == RunMode::Record)
+        recorder_.emplace(allocator_, swapchain_.extent());
 
     std::println("Loaded {}: {} meshes, {} primitives, {} vertices, {} indices, {} draws, {} transforms, {} textures",
                  scenePath, scene_.meshes().size(), scene_.primitives().size(), scene_.vertexCount(),
@@ -123,6 +131,16 @@ void App::run()
             updateSwapchain_ = false;
         }
 
+        if (showcasing() && !advanceShowcase())
+        {
+            if (recorder_)
+            {
+                device_.waitIdle();
+                recorder_->finish(frames_.currentIndex());
+            }
+            return;
+        }
+
         // The benchmark always renders at the same size, so results don't depend on the window or panel layout.
         const VkExtent2D viewportExtent = benchmark_.running() ? Benchmark::renderExtent : requestedViewportExtent_;
         if (viewport_.needsResize(viewportExtent))
@@ -141,13 +159,37 @@ void App::run()
             const BenchmarkView& view = benchmark_.currentView();
             camera_.setPose(view.position, view.yawRadians, view.pitchRadians);
         }
-        else
+        else if (!showcasing())
         {
             camera_.update(window_, viewportHovered_, mouseDelta_);
         }
         imgui_.endFrame();
         drawFrame();
     }
+}
+
+bool App::advanceShowcase()
+{
+    if (recorder_)
+        showcaseSeconds_ = recorder_->seconds();
+    else if (showcaseFrame_)
+        // Capped so a hitch pauses the showcase instead of skipping part of it.
+        showcaseSeconds_ += std::min(ImGui::GetIO().DeltaTime, 0.1f);
+
+    std::optional<ShowcaseFrame> frame = sampleShowcase(showcaseSeconds_);
+    if (!frame)
+        return false;
+
+    light_ = frame->settings.light;
+    shadowSettings_ = frame->settings.shadows;
+    ssaoSettings_ = frame->settings.ssao;
+    tonemapSettings_ = frame->settings.tonemap;
+    antiAliasingSettings_ = frame->settings.antiAliasing;
+    cullingSettings_ = frame->settings.culling;
+    camera_.setPose(frame->cameraPosition, frame->cameraYawRadians, frame->cameraPitchRadians);
+    requestedViewportExtent_ = swapchain_.extent();
+    showcaseFrame_.emplace(*frame);
+    return true;
 }
 
 void App::applySampleCount()
@@ -175,12 +217,20 @@ bool App::handleEvents()
         updateSwapchain_ = true;
     if (std::ranges::contains(events.keysPressed, SDLK_F5))
         reloadRequested_ = true;
+    if (showcasing() && std::ranges::contains(events.keysPressed, SDLK_ESCAPE))
+        return false;
     mouseDelta_ = {events.mouseDeltaX, events.mouseDeltaY};
     return true;
 }
 
 void App::drawUi()
 {
+    if (showcaseFrame_)
+    {
+        drawShowcaseOverlay(*showcaseFrame_, viewport_, visibleDrawCounts_.camera, scene_.draws().size());
+        return;
+    }
+
     const ImGuiID dockspace = ImGui::DockSpaceOverViewport();
     const ViewportPanelState viewportPanel = drawViewportPanel(dockspace, viewport_);
     if (viewportPanel.requestedExtent)
@@ -201,6 +251,9 @@ void App::drawFrame()
 
     // Wait on fence
     chk(vkWaitForFences(device_.handle(), 1, frame.inFlight.ptr(), VK_TRUE, std::numeric_limits<uint64_t>::max()));
+
+    if (recorder_)
+        recorder_->writeFrame(frames_.currentIndex());
 
     // The fence guarantees this frame's last timestamps are written; read them before recording resets the queries.
     // A running average keeps the numbers readable in the stats panel.
@@ -251,6 +304,8 @@ void App::drawFrame()
                              .signalSemaphoreInfoCount = 1,
                              .pSignalSemaphoreInfos = &signalSemaphoreInfo};
     chk(vkQueueSubmit2(device_.queue(), 1, &submitInfo, frame.inFlight.get()));
+    if (recorder_)
+        recorder_->frameSubmitted(frames_.currentIndex());
     frames_.advance();
 
     // Present image
@@ -389,6 +444,9 @@ void App::recordCommandBuffer(VkCommandBuffer cb, uint32_t imageIndex, Frame& fr
     timer.end(cb, imguiScope);
 
     timer.end(cb, frameScope);
+
+    if (recorder_)
+        recorder_->recordCopy(cb, swapchain_.image(imageIndex), frameIndex);
 
     chk(vkEndCommandBuffer(cb));
 }
