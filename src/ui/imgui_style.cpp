@@ -1,5 +1,18 @@
 #include "ui/imgui_style.h"
 
+#include <cstdint>
+
+namespace
+{
+
+constexpr ImVec4 rgb(uint32_t hex, float alpha = 1.0f)
+{
+    return {static_cast<float>((hex >> 16) & 0xFF) / 255.0f, static_cast<float>((hex >> 8) & 0xFF) / 255.0f,
+            static_cast<float>(hex & 0xFF) / 255.0f, alpha};
+}
+
+} // namespace
+
 void applyNuklearDarkGrayStyle(ImGuiStyle& style)
 {
     ImVec4* colors = style.Colors;
@@ -173,4 +186,121 @@ void applyClassicSteamStyle(ImGuiStyle& style)
     colors[ImGuiCol_NavWindowingHighlight]     = ImVec4(1.0f, 1.0f, 1.0f, 0.7f);
     colors[ImGuiCol_NavWindowingDimBg]         = ImVec4(0.8f, 0.8f, 0.8f, 0.2f);
     colors[ImGuiCol_ModalWindowDimBg]          = ImVec4(0.8f, 0.8f, 0.8f, 0.35f);
+}
+
+// Palette and metrics from the s&box editor (game/addons/tools/assets/styles/theme.json in sbox-public).
+void applySboxStyle(ImGuiStyle& style)
+{
+    constexpr ImVec4 windowBackground = rgb(0x12141B);
+    constexpr ImVec4 surfaceBackground = rgb(0x1E222C);
+    constexpr ImVec4 surfaceLightBackground = rgb(0x566078);
+    constexpr ImVec4 controlBackground = rgb(0x0D0F14);
+    constexpr ImVec4 buttonBackground = rgb(0x323949);
+    constexpr ImVec4 buttonHovered = rgb(0x515764);
+    constexpr ImVec4 buttonPressed = rgb(0x242935);
+    constexpr ImVec4 selectedBackground = rgb(0x27498C);
+    constexpr ImVec4 menuBackground = rgb(0x272C38);
+    constexpr ImVec4 borderLight = rgb(0x424B5F);
+    constexpr ImVec4 text = rgb(0xE1E5EF);
+    constexpr ImVec4 textControl = rgb(0xCDD3E0);
+    constexpr ImVec4 textLight = rgb(0x929CB1);
+    constexpr ImVec4 textDisabled = rgb(0x616A7D);
+    constexpr ImVec4 textHighlight = rgb(0x80AFFF);
+    constexpr ImVec4 scrollbarHovered = rgb(0x7F889B);
+    constexpr ImVec4 primary = rgb(0x3273EB);
+    constexpr ImVec4 focus = rgb(0x639DFF);
+    constexpr ImVec4 yellow = rgb(0xFFBD32);
+    constexpr ImVec4 transparent = rgb(0x000000, 0.0f);
+    constexpr float controlRadius = 4.0f;
+
+    style.WindowPadding = ImVec2(10.0f, 10.0f);
+    style.WindowRounding = controlRadius;
+    style.WindowBorderSize = 1.0f;
+    style.WindowTitleAlign = ImVec2(0.0f, 0.5f);
+    style.WindowMenuButtonPosition = ImGuiDir_None;
+    style.ChildRounding = controlRadius;
+    style.ChildBorderSize = 1.0f;
+    style.PopupRounding = controlRadius;
+    style.PopupBorderSize = 1.0f;
+    style.FramePadding = ImVec2(8.0f, 4.0f);
+    style.FrameRounding = controlRadius;
+    style.FrameBorderSize = 1.0f;
+    style.ItemSpacing = ImVec2(8.0f, 6.0f);
+    style.ItemInnerSpacing = ImVec2(8.0f, 4.0f);
+    style.CellPadding = ImVec2(6.0f, 3.0f);
+    style.ScrollbarSize = 12.0f;
+    style.ScrollbarRounding = 3.0f;
+    style.GrabMinSize = 9.0f;
+    style.GrabRounding = controlRadius;
+    style.TabRounding = controlRadius;
+    style.TabBorderSize = 0.0f;
+    style.TabBarBorderSize = 0.0f;
+    style.TabBarOverlineSize = 0.0f;
+    style.MenuItemRounding = controlRadius;
+    style.DockingSeparatorSize = 4.0f;
+
+    ImVec4* colors = style.Colors;
+    colors[ImGuiCol_Text]                      = text;
+    colors[ImGuiCol_TextDisabled]              = textDisabled;
+    colors[ImGuiCol_WindowBg]                  = surfaceBackground;
+    colors[ImGuiCol_ChildBg]                   = transparent;
+    colors[ImGuiCol_PopupBg]                   = menuBackground;
+    colors[ImGuiCol_Border]                    = buttonBackground;
+    colors[ImGuiCol_BorderShadow]              = transparent;
+    colors[ImGuiCol_FrameBg]                   = controlBackground;
+    colors[ImGuiCol_FrameBgHovered]            = windowBackground;
+    colors[ImGuiCol_FrameBgActive]             = windowBackground;
+    colors[ImGuiCol_TitleBg]                   = windowBackground;
+    colors[ImGuiCol_TitleBgActive]             = windowBackground;
+    colors[ImGuiCol_TitleBgCollapsed]          = windowBackground;
+    colors[ImGuiCol_MenuBarBg]                 = windowBackground;
+    colors[ImGuiCol_ScrollbarBg]               = transparent;
+    colors[ImGuiCol_ScrollbarGrab]             = surfaceLightBackground;
+    colors[ImGuiCol_ScrollbarGrabHovered]      = scrollbarHovered;
+    colors[ImGuiCol_ScrollbarGrabActive]       = textLight;
+    colors[ImGuiCol_CheckMark]                 = focus;
+    colors[ImGuiCol_CheckboxSelectedBg]        = controlBackground;
+    colors[ImGuiCol_SliderGrab]                = primary;
+    colors[ImGuiCol_SliderGrabActive]          = focus;
+    colors[ImGuiCol_Button]                    = buttonBackground;
+    colors[ImGuiCol_ButtonHovered]             = buttonHovered;
+    colors[ImGuiCol_ButtonActive]              = buttonPressed;
+    colors[ImGuiCol_Header]                    = selectedBackground;
+    colors[ImGuiCol_HeaderHovered]             = rgb(0xFFFFFF, 0.06f);
+    colors[ImGuiCol_HeaderActive]              = selectedBackground;
+    colors[ImGuiCol_Separator]                 = windowBackground;
+    colors[ImGuiCol_SeparatorHovered]          = borderLight;
+    colors[ImGuiCol_SeparatorActive]           = focus;
+    colors[ImGuiCol_ResizeGrip]                = transparent;
+    colors[ImGuiCol_ResizeGripHovered]         = borderLight;
+    colors[ImGuiCol_ResizeGripActive]          = focus;
+    colors[ImGuiCol_InputTextCursor]           = text;
+    colors[ImGuiCol_Tab]                       = windowBackground;
+    colors[ImGuiCol_TabHovered]                = surfaceBackground;
+    colors[ImGuiCol_TabSelected]               = surfaceBackground;
+    colors[ImGuiCol_TabSelectedOverline]       = transparent;
+    colors[ImGuiCol_TabDimmed]                 = windowBackground;
+    colors[ImGuiCol_TabDimmedSelected]         = surfaceBackground;
+    colors[ImGuiCol_TabDimmedSelectedOverline] = transparent;
+    colors[ImGuiCol_DockingPreview]            = rgb(0x3273EB, 0.7f);
+    colors[ImGuiCol_DockingEmptyBg]            = windowBackground;
+    colors[ImGuiCol_PlotLines]                 = focus;
+    colors[ImGuiCol_PlotLinesHovered]          = yellow;
+    colors[ImGuiCol_PlotHistogram]             = primary;
+    colors[ImGuiCol_PlotHistogramHovered]      = focus;
+    colors[ImGuiCol_TableHeaderBg]             = menuBackground;
+    colors[ImGuiCol_TableBorderStrong]         = windowBackground;
+    colors[ImGuiCol_TableBorderLight]          = windowBackground;
+    colors[ImGuiCol_TableRowBg]                = transparent;
+    colors[ImGuiCol_TableRowBgAlt]             = rgb(0xFFFFFF, 0.02f);
+    colors[ImGuiCol_TextLink]                  = textHighlight;
+    colors[ImGuiCol_TextSelectedBg]            = selectedBackground;
+    colors[ImGuiCol_TreeLines]                 = borderLight;
+    colors[ImGuiCol_DragDropTarget]            = focus;
+    colors[ImGuiCol_DragDropTargetBg]          = transparent;
+    colors[ImGuiCol_UnsavedMarker]             = textControl;
+    colors[ImGuiCol_NavCursor]                 = focus;
+    colors[ImGuiCol_NavWindowingHighlight]     = focus;
+    colors[ImGuiCol_NavWindowingDimBg]         = rgb(0x000000, 0.4f);
+    colors[ImGuiCol_ModalWindowDimBg]          = rgb(0x000000, 0.4f);
 }

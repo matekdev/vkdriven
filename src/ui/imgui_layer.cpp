@@ -55,7 +55,7 @@ ImGuiLayer::ImGuiLayer(const Window& window, const Instance& instance, const Dev
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_DockingEnable;
-    applyClassicSteamStyle(ImGui::GetStyle());
+    applySboxStyle(ImGui::GetStyle());
 
     if (const auto fontsLoaded = loadFonts(*io.Fonts); !fontsLoaded)
     {

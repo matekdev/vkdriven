@@ -181,7 +181,10 @@ bool App::handleEvents()
 
 void App::drawUi()
 {
+    // ImGui draws the splitters between docked windows with the border color.
+    ImGui::PushStyleColor(ImGuiCol_Border, ImGui::GetStyleColorVec4(ImGuiCol_DockingEmptyBg));
     const ImGuiID dockspace = ImGui::DockSpaceOverViewport();
+    ImGui::PopStyleColor();
     const ViewportPanelState viewportPanel = drawViewportPanel(dockspace, viewport_);
     if (viewportPanel.requestedExtent)
         requestedViewportExtent_ = *viewportPanel.requestedExtent;
